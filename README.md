@@ -46,9 +46,8 @@ This is one of its best cases. Here is how it did overall:
   <img src="docs/images/dashboard-light.png" width="800" alt="The Faultline dashboard for the week of 28 February 2022. It lists 10 alerts. The Hyundai Santa Cruz alert is open, showing complaints rising after the alert, what three drivers wrote, and the recall 220 days later.">
 </picture>
 
-Pick any week from 2021 or 2022 to see its 10 alerts, the complaints behind each one and what happened next.
-You can also hide the future and guess for yourself. To try it, download
-[the dashboard](docs/dashboard/index.html) and open it in a browser. It needs no setup.
+**[Open the live dashboard](https://anandkasoju.github.io/faultline/docs/dashboard/)**. Pick any week from 2021 or 2022 to see its 10 alerts,
+the complaints behind each one and what happened next. You can also hide the future and guess for yourself.
 
 ## The problem
 
