@@ -80,8 +80,9 @@ uv run faultline investigate --make hyundai --model "santa cruz" --component "po
 - **Limited tools.** The model can search or finish. The vehicle and the day are fixed by code, and the
   search runs through the date-limited views, so it writes no SQL and cannot ask about a later day.
 - **Checked claims.** Code confirms that each cited record was shown to the model and contains the quote.
-  A claim that fails gets one chance to be fixed, then it is removed. This proves the quote is real. It does
-  not prove that the claim follows from the quote.
+  A claim that fails gets one chance to be fixed, then it is removed. A claim cannot
+  speak for "several complaints", because it cites one. This proves the quote is real. It does not prove that
+  the claim follows from it.
 - **Hidden names.** The model may remember famous recalls, so the make, model, years and record numbers are
   masked. This is not perfect: a related model or a part name can still give the vehicle away.
 - **Untrusted text.** Complaints can contain anything, including instructions. The prompt says to ignore

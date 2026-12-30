@@ -104,6 +104,8 @@ def test_future_records_are_not_found(conn, snapshot):
         ({"source": "C99"}, "not a record you were shown"),
         ({"quote": "stalled"}, "shorter than"),
         ({"claim": ""}, "no text"),
+        ({"claim": "Several drivers report stalling"}, "is one record"),
+        ({"claim": "Complaints describe stalling"}, "is one record"),
         ({"claim": "Same as R7"}, "R7 is not a record you were shown"),
     ],
 )
