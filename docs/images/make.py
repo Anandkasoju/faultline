@@ -92,7 +92,53 @@ def rewind(t):
     return 378, out
 
 
-for name, draw in {"story": story, "results": results, "rewind": rewind}.items():
+def steps(t):
+    rows = [
+        ("Drivers report problems", "About 1,000 new public reports arrive each week."),
+        ("Faultline picks 10", "It learned from past recalls which patterns matter."),
+        ("An AI agent investigates", "It searches the records and quotes the evidence."),
+        ("History marks the answer", "Was that car recalled within a year?"),
+    ]
+    out = [f'<path d="M66 70V376" stroke="{t["line"]}" stroke-width="3"/>']
+    for i, (head, note) in enumerate(rows):
+        y = 70 + i * 102
+        out.append(f'<circle cx="66" cy="{y}" r="28" fill="{t["accent"]}"/>')
+        out.append(text(66, y + 9, str(i + 1), "#ffffff", 25, 700, "middle"))
+        out.append(text(120, y - 4, head, t["ink"], 25, 700))
+        out.append(text(120, y + 26, note, t["soft"], 21))
+    return 446, out
+
+
+def case(t):
+    """A shortened real case file from the 60-alert test in experiment 004."""
+    quotes = [
+        ("“The transmission chain had snapped”", "Driver report 11430764"),
+        ("“the car lurched forward but would not move”", "Driver report 11429435"),
+    ]
+    out = [
+        text(32, 50, "Case file: Subaru Ascent", t["ink"], 27, 700),
+        text(32, 82, "Engine and gearbox problems, as of 30 August 2021", t["soft"], 20),
+        f'<rect x="608" y="26" width="160" height="40" rx="20" fill="{t["accent"]}"/>',
+        text(688, 53, "Look closer", "#ffffff", 20, 700, "middle"),
+        text(32, 130, "What drivers said", t["ink"], 21, 700),
+    ]
+    for i, (quote, source) in enumerate(quotes):
+        y = 148 + i * 88
+        out.append(f'<rect x="32" y="{y}" width="736" height="76" rx="10" fill="{t["hidden"]}"/>')
+        out.append(text(52, y + 32, quote, t["ink"], 22, 600))
+        out.append(text(52, y + 60, source, t["soft"], 18))
+    out += [
+        text(32, 358, "Could an earlier recall explain it?", t["ink"], 21, 700),
+        text(32, 388, "The agent says no: those covered a sensor and a valve.", t["ink"], 21),
+        f'<rect x="32" y="412" width="736" height="84" rx="10" fill="{t["tint"]}"/>',
+        text(52, 447, "What happened next: recalled 101 days later", t["ink"], 22, 700),
+        text(52, 477, "The clutch could engage before the chain was held tight.", t["ink"], 20),
+    ]
+    return 520, out
+
+
+PICTURES = {"story": story, "steps": steps, "case": case, "results": results, "rewind": rewind}
+for name, draw in PICTURES.items():
     for theme, t in THEMES.items():
         height, body = draw(t)
         svg = (

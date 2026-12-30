@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 446" width="800" height="446" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif">
+<rect x="1" y="1" width="798" height="444" rx="14" fill="#ffffff" stroke="#c2c2c2"/>
+<path d="M66 70V376" stroke="#c2c2c2" stroke-width="3"/>
+<circle cx="66" cy="70" r="28" fill="#257de0"/>
+<text x="66" y="79" fill="#ffffff" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<text x="120" y="66" fill="#191919" font-size="25" font-weight="700" text-anchor="start">Drivers report problems</text>
+<text x="120" y="96" fill="#666666" font-size="21" font-weight="400" text-anchor="start">About 1,000 new public reports arrive each week.</text>
+<circle cx="66" cy="172" r="28" fill="#257de0"/>
+<text x="66" y="181" fill="#ffffff" font-size="25" font-weight="700" text-anchor="middle">2</text>
+<text x="120" y="168" fill="#191919" font-size="25" font-weight="700" text-anchor="start">Faultline picks 10</text>
+<text x="120" y="198" fill="#666666" font-size="21" font-weight="400" text-anchor="start">It learned from past recalls which patterns matter.</text>
+<circle cx="66" cy="274" r="28" fill="#257de0"/>
+<text x="66" y="283" fill="#ffffff" font-size="25" font-weight="700" text-anchor="middle">3</text>
+<text x="120" y="270" fill="#191919" font-size="25" font-weight="700" text-anchor="start">An AI agent investigates</text>
+<text x="120" y="300" fill="#666666" font-size="21" font-weight="400" text-anchor="start">It searches the records and quotes the evidence.</text>
+<circle cx="66" cy="376" r="28" fill="#257de0"/>
+<text x="66" y="385" fill="#ffffff" font-size="25" font-weight="700" text-anchor="middle">4</text>
+<text x="120" y="372" fill="#191919" font-size="25" font-weight="700" text-anchor="start">History marks the answer</text>
+<text x="120" y="402" fill="#666666" font-size="21" font-weight="400" text-anchor="start">Was that car recalled within a year?</text>
+</svg>
