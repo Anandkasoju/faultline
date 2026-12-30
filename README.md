@@ -1,98 +1,109 @@
 # Faultline
 
-Faultline looks for emerging vehicle defects in public safety complaints. It can also rewind to
-any past day, raise alerts from only what was public then, and score them against the recalls
-that followed.
+**An early-warning system for car defects. It reads public driver complaints and picks out the ones
+most likely to end in a safety recall.**
 
-It has a data loader, a point-in-time database, a replay harness, three baselines and a trained
-ranker. There are no agents yet. They have to beat the numbers below.
+[![Tests](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml/badge.svg)](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml)
 
-## Quick start
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-dark.svg">
+  <img src="docs/images/story-light.svg" width="800" alt="Timeline of one real example, the 2022 Hyundai Santa Cruz. 18 February 2022: three owners report the new pickup losing power. 28 February 2022: Faultline puts it in that week's top 10. 6 October 2022: the maker recalls it for loss of drive power, 56,148 vehicles, 220 days after the alert.">
+</picture>
 
-You need Docker and [uv](https://docs.astral.sh/uv/).
+This is one of the clearest hits, chosen to show the idea. Most alerts are not followed by a recall, and
+the [results](#does-it-work) below cover all of them.
+
+## The problem
+
+When a car has a dangerous fault, drivers often notice first. They report it to the US road safety
+agency, NHTSA, which publishes every complaint. About 1,000 arrive each week, so an early pattern of three
+or four similar reports is easy to miss.
+
+Faultline narrows that down to **10 vehicles worth a closer look each week**.
+
+## How it works
+
+```mermaid
+flowchart TB
+    A["<b>1. Collect</b><br/>800,000 public complaints"] --> B["<b>2. Group</b><br/>Same vehicle, same part<br/>such as Santa Cruz + power train"]
+    B --> C["<b>3. Rank</b><br/>A model trained on past recalls<br/>scores every group"]
+    C --> D["<b>4. Alert</b><br/>The 10 most worrying groups<br/>each week"]
+    D --> E["<b>5. Check</b><br/>Was there a recall<br/>within a year?"]
+```
+
+## Does it work?
+
+It does better than simpler methods, and there is plenty of room to improve.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/results-dark.svg">
+  <img src="docs/images/results-light.svg" width="800" alt="Bar chart of how often an alert was followed by a recall. Faultline's trained model 12.6%, biggest sudden rise 9.0%, most complaints 7.9%, random picks 5.8%.">
+</picture>
+
+- **About 1 in 8 alerts was followed by a recall** of the same vehicle and part within a year. Random picks
+  managed about 1 in 17.
+- **It flagged 116 of the 226 recalls it had a fair chance to catch**, meaning those with at least five
+  complaints beforehand. Across all the recalls it caught, half were flagged more than five months early.
+- **A match is not always the same fault.** An AI model read 30 of the successful alerts,
+  and judged that 13 described the fault that was later recalled.
+
+## Why you can trust the score
+
+It is easy to "predict" the past if the answers leak in. Faultline is tested as if it were running back
+then, and the database itself blocks anything published later.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/rewind-dark.svg">
+  <img src="docs/images/rewind-light.svg" width="800" alt="Diagram of the test. Pretend today is 28 February 2022. Faultline reads only the past, and the database refuses to show the future. Raise 10 alerts, uncover the next year and mark each alert, then move on one week and repeat.">
+</picture>
+
+An automated test rewrites the "future" data and confirms that no past alert changes.
+
+## Skills this project shows
+
+| Skill | Where to see it |
+| --- | --- |
+| **Data engineering** | Loads over a million rows of messy government data into Postgres: [`ingest.py`](src/faultline/ingest.py) |
+| **Machine learning** | Trains a ranking model and compares it with three simpler methods: [`ranker.py`](src/faultline/ranker.py) |
+| **Evaluation** | Replays history week by week and reports how certain the gain is: [`replay.py`](src/faultline/replay.py) |
+| **Database design** | Blocks future data with views and permissions: [`schema.sql`](src/faultline/schema.sql) |
+| **Testing** | 29 automated tests, run on every change: [`tests/`](tests) |
+| **Honest experiments** | Writes up what failed as well as what worked: [experiment 001](docs/experiments/001-grouping-and-ranking.md) |
+
+**Built with** Python, PostgreSQL, scikit-learn, Docker and GitHub Actions.
+
+## What is done and what is next
+
+| Stage | Status |
+| --- | --- |
+| Data loading, time-travel testing and the trained model | ✅ Done |
+| A language model that checks whether an alert and a recall describe the same fault | Next |
+| Search across complaints and past investigations | Planned |
+| AI agents that investigate each alert and write up the evidence | Planned |
+
+There are no language models or AI agents in the project yet. When they arrive, they will have to beat the
+scores above.
+
+## Run it yourself
+
+You need [Docker](https://docs.docker.com/get-docker/) and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-docker compose up -d
-uv sync
-uv run faultline download                     # about 215 MB from NHTSA, saved to data/<today>/
-uv run faultline load data/<today>            # add --makes FORD HONDA for a smaller set
+docker compose up -d                  # start the database
+uv sync                               # install the project
+uv run faultline download             # get the public data, about 215 MB
+uv run faultline load data/<today>    # use the folder name that download created
 uv run faultline replay --start 2021-01-04 --end 2023-12-31 --train-start 2017-04-03
 ```
 
-Set `DATABASE_URL` to use another Postgres server.
+Set `DATABASE_URL` to use another Postgres server. To try a smaller set, add `--makes FORD HONDA` to the
+`load` command.
 
-## Results
+## Read more
 
-2021-01-04 to 2023-12-31, all makes, 10 alerts a week, one-year horizon, NHTSA files downloaded
-2026-12-30. The ranker is trained on 2017-04 to 2020-01.
+- [Technical notes](docs/technical.md): exact results, rules, limits, code layout and tests
+- [Experiment 001](docs/experiments/001-grouping-and-ranking.md): the idea that failed and the model that worked
 
-| Detector | Precision | Gain over count (95% interval) | Detectable caught | Median lead (days) |
-| --- | --- | --- | --- | --- |
-| chance | 5.8% (60/1040) | -4.3 to +0.0 points | 26.5% (60/226) | 181.5 |
-| count | 7.9% (82/1040) | | 44.7% (101/226) | 169 |
-| surge | 9.0% (94/1040) | -1.3 to +3.6 points | 37.6% (85/226) | 150 |
-| **ranker** | **12.6% (131/1040)** | **+2.2 to +7.1 points** | **51.3% (116/226)** | 164 |
-
-- **chance** picks active clusters at random. **count** takes those with the most complaints in 90
-  days. **surge** takes the most surprising rise over a cluster's own two-year rate. **ranker**
-  learns from vehicle age, severity, growth and earlier recalls.
-- **Precision** is the share of alerts followed within a year by a recall of the same make, model
-  and system with an overlapping model year.
-- **Precision is generous.** The recall may be for a different defect in the same system. In a blind
-  reading of 30 correct alerts per method, 13 of the ranker's and 10 of count's described the
-  recalled defect. See [the experiment notes](docs/experiments/001-grouping-and-ranking.md).
-- **Detectable** recalls had at least five matching complaints in the year before. Most recalls do
-  not, so complaints alone cannot catch them.
-- Lead time means little by itself: chance scores well on it too. Read it next to precision.
-
-**Do not tune on 2024 onward.** Keep it as the final test and run it once. 2021–2023 was used to accept
-the ranker, so treat it as development data from now on.
-
-## How the future is kept out
-
-- Detectors read views in the `asof` schema, through a database role that cannot open the raw
-  tables. If no date is set, the views raise an error.
-- An investigation's outcome, subject and summary stay hidden until the case closes. So does the
-  number of recalls it led to.
-- Complaints count as public the day after NHTSA received them, which matches the current files.
-- `test_future_records_cannot_change_past_alerts` rewrites everything after a date and checks that
-  no earlier alert moves.
-
-**Known gap:** NHTSA edits old records in place, and the files hold only the latest version. Run
-`faultline download` regularly: the dated snapshots are the only record of what was public when.
-
-## Other limits
-
-- Vehicles are matched by exact model name. In a check of eight large makes, 300 of 335 recalled
-  models since 2018 had a complaint under the same name. The rest can never match.
-- An alert with no later recall is counted as wrong, though some may be real defects.
-- Personal fields are not loaded into the database, but narratives are free text and the downloaded
-  zips contain names and phone numbers. Keep `data/` out of git.
-- There are no schema migrations yet. After changing `schema.sql`, recreate the database.
-
-## Layout
-
-| Path | What it does |
-| --- | --- |
-| `src/faultline/schema.sql` | Raw tables, as-of views, reader role |
-| `src/faultline/ingest.py` | Download, parse and load the NHTSA files |
-| `src/faultline/components.py` | One vocabulary for vehicle systems |
-| `src/faultline/detectors.py` | Baselines. Add yours to `DETECTORS` |
-| `src/faultline/ranker.py` | Trained ranker |
-| `src/faultline/replay.py` | Weekly replay, matching and scoring |
-| `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
-| `docs/experiments/` | What was tried, including what failed |
-
-## Tests
-
-```sh
-TEST_DATABASE_URL=postgresql://faultline:faultline@localhost:5432/faultline uv run pytest
-```
-
-Each test creates and drops its own database, so loaded data is safe.
-
-## Next
-
-1. Judge "same defect" with an LLM, tested against reviewed labels, so precision means what it says.
-2. Add search over complaints, bulletins and past investigations.
-3. Add one investigating agent that re-ranks the ranker's shortlist, and compare it with the ranker.
+Data comes from [NHTSA](https://www.nhtsa.gov/nhtsa-datasets-and-apis). Faultline is an independent project
+and is not a source of safety advice. To check a car for recalls, use
+[nhtsa.gov/recalls](https://www.nhtsa.gov/recalls).

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 378" width="800" height="378" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif">
+<rect x="1" y="1" width="798" height="376" rx="14" fill="#191919" stroke="#474747"/>
+<text x="32" y="48" fill="#efefef" font-size="25" font-weight="700" text-anchor="start">Testing it by rewinding time</text>
+<rect x="32" y="116" width="352" height="112" rx="10" fill="#17304d"/>
+<rect x="416" y="116" width="352" height="112" rx="10" fill="#262626" stroke="#666666" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="208" y="164" fill="#efefef" font-size="23" font-weight="700" text-anchor="middle">The past</text>
+<text x="208" y="198" fill="#efefef" font-size="20" font-weight="400" text-anchor="middle">Faultline reads only this</text>
+<text x="592" y="164" fill="#efefef" font-size="23" font-weight="700" text-anchor="middle">The future</text>
+<text x="592" y="198" fill="#9c9c9c" font-size="20" font-weight="400" text-anchor="middle">The database refuses to show it</text>
+<path d="M400 104V240" stroke="#338ced" stroke-width="4"/>
+<text x="400" y="92" fill="#efefef" font-size="21" font-weight="600" text-anchor="middle">Pretend today is 28 Feb 2022</text>
+<text x="32" y="282" fill="#efefef" font-size="21" font-weight="400" text-anchor="start">1. Raise 10 alerts from the past alone.</text>
+<text x="32" y="316" fill="#efefef" font-size="21" font-weight="400" text-anchor="start">2. Then uncover the next year and mark each alert.</text>
+<text x="32" y="350" fill="#efefef" font-size="21" font-weight="400" text-anchor="start">3. Move on one week and repeat. The score covers 104 weeks.</text>
+</svg>

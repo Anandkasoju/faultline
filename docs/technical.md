@@ -1,0 +1,85 @@
+# Technical notes
+
+The [README](../README.md) gives the short version. This page has the exact numbers, rules and limits.
+
+## Data flow
+
+```mermaid
+flowchart TB
+    N["NHTSA files<br/>complaints, recalls, investigations"] -->|ingest.py| R[("Postgres<br/>raw tables")]
+    R -->|schema.sql| V["Date-limited views<br/>(asof schema)"]
+    V -->|"reader role, no raw access"| D["Detectors<br/>detectors.py, ranker.py"]
+    D -->|"10 alerts a week"| S["Scoring<br/>replay.py"]
+    R -->|"answer key: later recalls"| S
+```
+
+## Results
+
+2021-01-04 to 2023-12-31, all makes, 10 alerts a week, one-year horizon, NHTSA files downloaded
+2026-12-30. Precision counts the 1,040 alerts from the first 104 weeks, because later ones did not have
+a full year of recalls to be checked against. The ranker is trained on 2017-04 to 2020-01.
+
+| Detector | Precision | Gain over count (95% interval) | Detectable caught | Median lead (days) |
+| --- | --- | --- | --- | --- |
+| chance | 5.8% (60/1040) | -4.3 to +0.0 points | 26.5% (60/226) | 181.5 |
+| count | 7.9% (82/1040) | | 44.7% (101/226) | 169 |
+| surge | 9.0% (94/1040) | -1.3 to +3.6 points | 37.6% (85/226) | 150 |
+| **ranker** | **12.6% (131/1040)** | **+2.2 to +7.1 points** | **51.3% (116/226)** | 164 |
+
+- **chance** picks active clusters at random. **count** takes those with the most complaints in 90
+  days. **surge** takes the most surprising rise over a cluster's own two-year rate. **ranker**
+  learns from vehicle age, severity, growth and earlier recalls.
+- **Precision** is the share of alerts followed within a year by a recall of the same make, model
+  and system with an overlapping model year.
+- **Precision is generous.** The recall may be for a different defect in the same system. In a blind
+  reading of 30 correct alerts per method, 13 of the ranker's and 10 of count's described the
+  recalled defect. See [the experiment notes](experiments/001-grouping-and-ranking.md).
+- **Detectable** recalls had at least five matching complaints in the year before. Most recalls do
+  not, so complaints alone cannot catch them.
+- Lead time means little by itself: chance scores well on it too. Read it next to precision.
+
+**Do not tune on 2024 onward.** Keep it as the final test and run it once. 2021–2023 was used to accept
+the ranker, so treat it as development data from now on.
+
+## How the future is kept out
+
+- Detectors read views in the `asof` schema, through a database role that cannot open the raw
+  tables. If no date is set, the views raise an error.
+- An investigation's outcome, subject and summary stay hidden until the case closes. So does the
+  number of recalls it led to.
+- Complaints count as public the day after NHTSA received them, which matches the current files.
+- `test_future_records_cannot_change_past_alerts` rewrites everything after a date and checks that
+  no earlier alert moves.
+
+**Known gap:** NHTSA edits old records in place, and the files hold only the latest version. Run
+`faultline download` regularly: the dated snapshots are the only record of what was public when.
+
+## Other limits
+
+- Vehicles are matched by exact model name. In a check of eight large makes, 300 of 335 recalled
+  models since 2018 had a complaint under the same name. The rest can never match.
+- An alert with no later recall is counted as wrong, though some may be real defects.
+- Personal fields are not loaded into the database, but narratives are free text and the downloaded
+  zips contain names and phone numbers. Keep `data/` out of git.
+- There are no schema migrations yet. After changing `schema.sql`, recreate the database.
+
+## Layout
+
+| Path | What it does |
+| --- | --- |
+| `src/faultline/schema.sql` | Raw tables, as-of views, reader role |
+| `src/faultline/ingest.py` | Download, parse and load the NHTSA files |
+| `src/faultline/components.py` | One vocabulary for vehicle systems |
+| `src/faultline/detectors.py` | Baselines. Add yours to `DETECTORS` |
+| `src/faultline/ranker.py` | Trained ranker |
+| `src/faultline/replay.py` | Weekly replay, matching and scoring |
+| `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
+| `docs/experiments/` | What was tried, including what failed |
+
+## Tests
+
+```sh
+TEST_DATABASE_URL=postgresql://faultline:faultline@localhost:5432/faultline uv run pytest
+```
+
+Each test creates and drops its own database, so loaded data is safe.

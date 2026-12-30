@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 392" width="800" height="392" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif">
+<rect x="1" y="1" width="798" height="390" rx="14" fill="#ffffff" stroke="#c2c2c2"/>
+<text x="32" y="48" fill="#191919" font-size="25" font-weight="700" text-anchor="start">One real example: the 2022 Hyundai Santa Cruz</text>
+<path d="M206 104V328" stroke="#c2c2c2" stroke-width="3"/>
+<circle cx="206" cy="104" r="11" fill="#b0b0b0" stroke="#ffffff" stroke-width="4"/>
+<text x="180" y="111" fill="#191919" font-size="21" font-weight="600" text-anchor="end">18 Feb 2022</text>
+<text x="248" y="102" fill="#191919" font-size="21" font-weight="600" text-anchor="start">Three owners report a new pickup losing power</text>
+<text x="248" y="132" fill="#666666" font-size="20" font-weight="400" text-anchor="start">“The vehicle would not exceed 25 MPH.”</text>
+<rect x="232" y="180" width="544" height="84" rx="10" fill="#e9f2fd"/>
+<circle cx="206" cy="216" r="11" fill="#257de0" stroke="#ffffff" stroke-width="4"/>
+<text x="180" y="223" fill="#191919" font-size="21" font-weight="600" text-anchor="end">28 Feb 2022</text>
+<text x="248" y="214" fill="#191919" font-size="21" font-weight="600" text-anchor="start">Faultline puts it in that week&#x27;s top 10</text>
+<text x="248" y="244" fill="#666666" font-size="20" font-weight="400" text-anchor="start">It had only those three complaints to go on.</text>
+<circle cx="206" cy="328" r="11" fill="#b0b0b0" stroke="#ffffff" stroke-width="4"/>
+<text x="180" y="335" fill="#191919" font-size="21" font-weight="600" text-anchor="end">6 Oct 2022</text>
+<text x="248" y="326" fill="#191919" font-size="21" font-weight="600" text-anchor="start">The maker recalls it for loss of drive power</text>
+<text x="248" y="356" fill="#666666" font-size="20" font-weight="400" text-anchor="start">56,148 vehicles, 220 days after the alert.</text>
+</svg>
