@@ -41,6 +41,24 @@ a full year of recalls to be checked against. The ranker is trained on 2017-04 t
 **Do not tune on 2024 onward.** Keep it as the final test and run it once. 2021–2023 was used to accept
 the ranker, so treat it as development data from now on.
 
+## The same-defect check (optional)
+
+A language model can read the complaints behind each correct alert and say whether they describe the
+defect that was recalled. It agrees with the labels on 73% of 60 held-out alerts (kappa 0.43), so treat it
+as a rough second opinion. Details are in [experiment 002](experiments/002-same-defect-judge.md).
+
+With [Ollama](https://ollama.com/download) installed and about 8 GB of free memory:
+
+```sh
+ollama pull huggingface.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M
+uv run faultline check-judge labels/alerts_2021_2023.csv     # about 5 minutes on 4 CPU cores
+uv run faultline replay --start 2021-01-04 --end 2023-12-31 --train-start 2017-04-03 --judge
+```
+
+If Ollama's memory use keeps growing, start it with `LLAMA_ARG_CACHE_RAM=0`. To use another provider with
+an OpenAI-compatible API, set `JUDGE_URL`, `JUDGE_MODEL` and `JUDGE_API_KEY`. Only the local setup has been
+tested. The complaint text is sent to whichever server you choose.
+
 ## How the future is kept out
 
 - Detectors read views in the `asof` schema, through a database role that cannot open the raw
@@ -73,6 +91,7 @@ the ranker, so treat it as development data from now on.
 | `src/faultline/detectors.py` | Baselines. Add yours to `DETECTORS` |
 | `src/faultline/ranker.py` | Trained ranker |
 | `src/faultline/replay.py` | Weekly replay, matching and scoring |
+| `src/faultline/judge.py` | Optional language-model check for the same defect |
 | `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
 | `docs/experiments/` | What was tried, including what failed |
 

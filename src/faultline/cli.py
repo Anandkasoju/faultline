@@ -1,9 +1,9 @@
 import argparse
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
-from . import ingest, ranker, replay
+from . import ingest, judge, ranker, replay
 from .db import connect, init_schema
 from .detectors import DETECTORS
 
@@ -39,9 +39,36 @@ def _replay(args: argparse.Namespace) -> None:
             f"| {name} | {_percent(r.correct_alerts, r.scored_alerts)} | {gain} "
             f"| {_percent(r.detectable_caught, r.detectable)} | {r.median_lead_days} |"
         )
+    if args.judge:
+        _judge_replay(args, alerts, outcomes, reports)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps([r.as_dict() for r in reports.values()], indent=2))
+
+
+def _judge_replay(
+    args: argparse.Namespace,
+    alerts: dict[str, list[replay.Alert]],
+    outcomes: list[replay.Outcome],
+    reports: dict[str, replay.Report],
+) -> None:
+    print("\n| Detector | Alerts judged to describe the recalled defect |\n| --- | --- |")
+    model, cache = judge.Judge(), {}
+    last = args.end - timedelta(days=args.horizon)
+    with connect() as conn:
+        for name, found in alerts.items():
+            scored = [a for a in found if a.day <= last]
+            same = judge.judge_alerts(conn, model, scored, outcomes, args.horizon, cache)
+            print(f"| {name} | {_percent(same, reports[name].scored_alerts)} |", flush=True)
+
+
+def _check_judge(args: argparse.Namespace) -> None:
+    model, pairs = judge.Judge(), []
+    with connect() as conn:
+        for case, label in judge.labelled_cases(conn, args.labels):
+            pairs.append((model.same_defect(case), label))
+    figures = ", ".join(f"{k} {v:.2f}" for k, v in judge.agreement(pairs).items())
+    print(f"{model.model} on {len(pairs)} labels: {figures}")
 
 
 def main() -> None:
@@ -75,7 +102,14 @@ def main() -> None:
     )
     p.add_argument("--workers", type=int, default=4, help="parallel database connections")
     p.add_argument("--out", type=Path)
+    p.add_argument(
+        "--judge", action="store_true", help="also ask a language model about each correct alert"
+    )
     p.set_defaults(run=_replay)
+
+    p = commands.add_parser("check-judge", help="compare the language model with labelled alerts")
+    p.add_argument("labels", type=Path, help="a file from labels/")
+    p.set_defaults(run=_check_judge)
 
     args = parser.parse_args()
     args.run(args)
