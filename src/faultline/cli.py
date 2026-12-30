@@ -3,9 +3,10 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import ingest, judge, ranker, replay, search, search_check
+from . import ingest, investigator, investigator_check, judge, ranker, replay, search, search_check
 from .db import as_of, connect, init_schema
-from .detectors import DETECTORS
+from .detectors import DETECTORS, active_clusters
+from .llm import ChatModel
 
 
 def _percent(part: int, whole: int) -> str:
@@ -95,6 +96,23 @@ def _check_search(args: argparse.Namespace) -> None:
             print(f"{name}: " + ", ".join(f"{k} {v:.3f}" for k, v in figures.items()))
 
 
+def _investigate(args: argparse.Namespace) -> None:
+    key = args.make.upper(), args.model.upper(), args.component.upper()
+    with connect() as conn, as_of(conn, args.as_of) as cur:
+        found = [c for c in active_clusters(cur, args.as_of) if c.key == key]
+        if not found:
+            raise SystemExit("no alert to investigate: fewer than 3 complaints in the last 90 days")
+        case = investigator.investigate(cur, ChatModel(), found[0], args.as_of, args.searches)
+    print(investigator.render(case))
+
+
+def _check_investigator(args: argparse.Namespace) -> None:
+    alerts = investigator_check.read(args.labels)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    cases = investigator_check.run(connect, ChatModel(), alerts, args.searches, args.out)
+    print(investigator_check.report(alerts, cases))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="faultline")
     commands = parser.add_subparsers(required=True)
@@ -148,6 +166,26 @@ def main() -> None:
     p.add_argument("--start", type=date.fromisoformat, required=True)
     p.add_argument("--end", type=date.fromisoformat, required=True)
     p.set_defaults(run=_check_search)
+
+    p = commands.add_parser("investigate", help="have the agent write a case file for one alert")
+    p.add_argument("--make", required=True)
+    p.add_argument("--model", required=True)
+    p.add_argument("--component", required=True, help='for example: "POWER TRAIN"')
+    p.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    p.add_argument("--searches", type=int, default=investigator.MAX_SEARCHES)
+    p.set_defaults(run=_investigate)
+
+    p = commands.add_parser(
+        "check-investigator", help="test the agent on alerts with known results"
+    )
+    p.add_argument("labels", type=Path, help="labels/investigations_2021_2022.csv")
+    p.add_argument(
+        "--out", type=Path, required=True, help="results, one per line. Resumes if cut off"
+    )
+    p.add_argument(
+        "--searches", type=int, default=investigator.MAX_SEARCHES, help="0 tests a single prompt"
+    )
+    p.set_defaults(run=_check_investigator)
 
     args = parser.parse_args()
     args.run(args)
