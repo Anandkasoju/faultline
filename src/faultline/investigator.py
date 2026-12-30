@@ -178,14 +178,14 @@ class Evidence:
 
     def name(self, text: str) -> str:
         """Free text with real record numbers in place of references."""
-        return REFERENCE.sub(
-            lambda m: (
-                f"{self.records[m[0]].kind} {self.records[m[0]].id}"
-                if m[0] in self.records
-                else m[0]
-            ),
-            text,
-        )
+
+        def real(match: re.Match[str]) -> str:
+            record = self.records.get(match["ref"])
+            return f"{record.kind} {record.id}" if record else match[0]
+
+        # "recall R1" becomes "recall 24V001000", not "recall recall 24V001000".
+        kinds = "|".join(SOURCES)
+        return re.sub(rf"(?:\b(?:{kinds}) )?(?P<ref>{REFERENCE.pattern})", real, text)
 
     def check(self, claim: object) -> Claim | str:
         """The claim with its real record number, or what is wrong with it."""

@@ -70,7 +70,8 @@ searches, so later records cannot change a ranking. Results and the embedding co
 
 `faultline investigate` takes one alert, searches that vehicle's records up to four times, and writes a
 case file with a verdict, the best argument against it, and claims that each quote a record. It needs the
-same local model as the same-defect check. Results are in [experiment 004](experiments/004-investigator.md).
+same local model as the same-defect check. **Its verdicts did no better than guessing** on 60 past alerts, so
+use it to read the evidence, not to rank alerts. See [experiment 004](experiments/004-investigator.md).
 
 ```sh
 uv run faultline investigate --make hyundai --model "santa cruz" --component "power train" \

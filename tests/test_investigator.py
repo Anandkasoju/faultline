@@ -18,7 +18,7 @@ GOOD = {"claim": "It stalls at speed", "source": "C1", "quote": "stalled on the 
 CASE = {
     "claims": [GOOD],
     "same_failure": ["C1", "C3", "C99", "R1"],
-    "against": "Only C1 and C2 agree",
+    "against": "Only complaint C1 and C2 agree",
     "summary": "Stalling",
     "recall_chance": 60,
     "verdict": "escalate",
