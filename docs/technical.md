@@ -59,6 +59,13 @@ If Ollama's memory use keeps growing, start it with `LLAMA_ARG_CACHE_RAM=0`. To 
 an OpenAI-compatible API, set `JUDGE_URL`, `JUDGE_MODEL` and `JUDGE_API_KEY`. Only the local setup has been
 tested. The complaint text is sent to whichever server you choose.
 
+## Search
+
+`faultline search` ranks one vehicle's recalls, investigations and complaints by keyword (BM25 with word
+stems). It reads through the date-limited views, and its word statistics come only from the records it
+searches, so later records cannot change a ranking. Results and the embedding comparison are in
+[experiment 003](experiments/003-search.md).
+
 ## How the future is kept out
 
 - Detectors read views in the `asof` schema, through a database role that cannot open the raw
@@ -92,6 +99,8 @@ tested. The complaint text is sent to whichever server you choose.
 | `src/faultline/ranker.py` | Trained ranker |
 | `src/faultline/replay.py` | Weekly replay, matching and scoring |
 | `src/faultline/judge.py` | Optional language-model check for the same defect |
+| `src/faultline/search.py` | Keyword search over one vehicle's records |
+| `src/faultline/search_check.py` | Tests search on complaints that name a recall |
 | `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
 | `docs/experiments/` | What was tried, including what failed |
 

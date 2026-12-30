@@ -3,8 +3,8 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import ingest, judge, ranker, replay
-from .db import connect, init_schema
+from . import ingest, judge, ranker, replay, search, search_check
+from .db import as_of, connect, init_schema
 from .detectors import DETECTORS
 
 
@@ -71,6 +71,30 @@ def _check_judge(args: argparse.Namespace) -> None:
     print(f"{model.model} on {len(pairs)} labels: {figures}")
 
 
+def _search(args: argparse.Namespace) -> None:
+    with connect() as conn, as_of(conn, args.as_of) as cur:
+        for kind in search.SOURCES:
+            hits = search.search(
+                cur, kind, args.query, args.make, args.model, args.year, args.limit
+            )
+            for hit in hits:
+                print(f"{kind} {hit.id}, {hit.day}: {' '.join(hit.text.split())[:300]}\n")
+
+
+def _check_search(args: argparse.Namespace) -> None:
+    with connect() as conn:
+        found = search_check.cases(conn, args.start, args.end)
+        if not found:
+            raise SystemExit("no usable complaints in that period")
+        print(f"{len(found)} complaints, {len({c.campaign for c in found})} recalls")
+        for name, ranker_ in (
+            ("newest first", search_check.newest_first_rank),
+            ("search", search_check.rank),
+        ):
+            figures = search_check.summary([ranker_(conn, c) for c in found])
+            print(f"{name}: " + ", ".join(f"{k} {v:.3f}" for k, v in figures.items()))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="faultline")
     commands = parser.add_subparsers(required=True)
@@ -110,6 +134,20 @@ def main() -> None:
     p = commands.add_parser("check-judge", help="compare the language model with labelled alerts")
     p.add_argument("labels", type=Path, help="a file from labels/")
     p.set_defaults(run=_check_judge)
+
+    p = commands.add_parser("search", help="search the records about one vehicle")
+    p.add_argument("query", help="what went wrong, in plain words")
+    p.add_argument("--make", required=True)
+    p.add_argument("--model", required=True)
+    p.add_argument("--year", type=int, help="model year")
+    p.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    p.add_argument("--limit", type=int, default=3, help="results of each kind")
+    p.set_defaults(run=_search)
+
+    p = commands.add_parser("check-search", help="test search on complaints that name a recall")
+    p.add_argument("--start", type=date.fromisoformat, required=True)
+    p.add_argument("--end", type=date.fromisoformat, required=True)
+    p.set_defaults(run=_check_search)
 
     args = parser.parse_args()
     args.run(args)
