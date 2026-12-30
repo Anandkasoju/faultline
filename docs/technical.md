@@ -66,6 +66,12 @@ stems). It reads through the date-limited views, and its word statistics come on
 searches, so later records cannot change a ranking. Results and the embedding comparison are in
 [experiment 003](experiments/003-search.md).
 
+## Dashboard
+
+`docs/dashboard/index.html` is one self-contained page built from the ranker's alerts. To rebuild it, add
+`--dashboard docs/dashboard/index.html` to the replay command in the README. Phone numbers, email addresses
+and full VINs are removed from complaint text.
+
 ## How the future is kept out
 
 - Detectors read views in the `asof` schema, through a database role that cannot open the raw
@@ -101,6 +107,7 @@ searches, so later records cannot change a ranking. Results and the embedding co
 | `src/faultline/judge.py` | Optional language-model check for the same defect |
 | `src/faultline/search.py` | Keyword search over one vehicle's records |
 | `src/faultline/search_check.py` | Tests search on complaints that name a recall |
+| `src/faultline/dashboard.py`, `dashboard.html` | Writes a replay to one web page |
 | `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
 | `docs/experiments/` | What was tried, including what failed |
 
