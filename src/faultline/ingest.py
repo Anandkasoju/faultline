@@ -7,6 +7,7 @@ The downloaded zips do contain them, so data/ stays out of git.
 import hashlib
 import io
 import json
+import re
 import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from datetime import UTC, date, datetime, timedelta
@@ -30,6 +31,13 @@ SOURCES: dict[str, list[str]] = {
 
 # The file published on 2026-12-29 held complaints received through 2026-12-28.
 COMPLAINT_DELAY = timedelta(days=1)
+
+
+# Owners often write in because parts for a known recall are late. During the Takata recalls
+# this was the largest group of complaints, and it says nothing about new defects.
+CITES_RECALL = re.compile(
+    r"takata recall|campaign num|recall notif|notification of (the )?recall", re.IGNORECASE
+)
 
 
 def download(root: Path) -> Path:
@@ -87,6 +95,7 @@ def parse_complaint(f: list[str]) -> tuple | None:
         f[1], _name(f[3]), _name(f[4]), _year(f[5]), normalize(f[11]), f[11],
         received, max(received, added or received) + COMPLAINT_DELAY,
         f[6] == "Y", f[8] == "Y", _int(f[9]), _int(f[10]), f[19],
+        CITES_RECALL.search(f[19]) is not None,
     )  # fmt: skip
 
 

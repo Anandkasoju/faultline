@@ -5,8 +5,9 @@ A detector gets an as-of cursor and returns clusters ranked by suspicion. It nev
 
 import math
 import random
+from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 import psycopg
@@ -27,6 +28,7 @@ class Cluster:
     recent: int
     history: int
     score: float = 0.0
+    signals: tuple[float, ...] = ()  # in the order of SIGNALS, used by the ranker
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -35,31 +37,91 @@ class Cluster:
 
 Detector = Callable[[list[Cluster], date], list[Cluster]]
 
+SIGNALS = (
+    "recent", "history", "last_30_days", "severe", "fires", "severe_history",
+    "median_age", "newest_age", "age_to_2", "age_to_5", "model_year_count",
+    "vehicle_recent", "vehicle_history",
+    "vehicle_recalls", "vehicle_system_recalls", "make_recalls", "system_recalls",
+)  # fmt: skip
+
 
 def active_clusters(cur: psycopg.Cursor, day: date) -> list[Cluster]:
-    """Every vehicle and system with recent complaints, split into recent and history counts."""
+    """Every vehicle and system with recent complaints, and what was known about each."""
+    recalls = _recall_history(cur, day)
     recent = day - timedelta(days=RECENT_DAYS)
-    history = recent - timedelta(days=HISTORY_DAYS)
     cur.execute(
         """
-        SELECT make, model, component,
-               array_agg(DISTINCT model_year) FILTER (WHERE known_from > %(recent)s),
-               count(DISTINCT odi_number) FILTER (WHERE known_from > %(recent)s),
-               count(DISTINCT odi_number) FILTER (WHERE known_from <= %(recent)s)
-        FROM asof.complaints
-        WHERE known_from > %(history)s AND component <> ALL(%(unspecific)s)
-        GROUP BY make, model, component
-        HAVING count(DISTINCT odi_number) FILTER (WHERE known_from > %(recent)s) >= %(minimum)s
-        ORDER BY make, model, component
+        WITH complaint AS (
+            SELECT odi_number, make, model, component,
+                   min(model_year) AS model_year,
+                   min(known_from) AS known_from,
+                   bool_or(crash OR fire OR injured > 0 OR deaths > 0) AS severe,
+                   bool_or(fire) AS fire
+            FROM asof.complaints
+            WHERE known_from > %(history)s AND component <> ALL(%(unspecific)s)
+              AND NOT cites_recall
+            GROUP BY odi_number, make, model, component
+        ), dated AS (
+            SELECT *, known_from > %(recent)s AS recent,
+                   CASE WHEN model_year < 9999 THEN %(year)s - model_year END AS age
+            FROM complaint
+        ), cluster AS (
+            SELECT make, model, component,
+                   array_agg(DISTINCT model_year) FILTER (WHERE recent) AS years,
+                   count(*) FILTER (WHERE recent) AS n,
+                   count(*) FILTER (WHERE NOT recent) AS history,
+                   count(*) FILTER (WHERE known_from > %(month)s) AS last_30_days,
+                   count(*) FILTER (WHERE recent AND severe) AS severe,
+                   count(*) FILTER (WHERE recent AND fire) AS fires,
+                   count(*) FILTER (WHERE NOT recent AND severe) AS severe_history,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY age) FILTER (WHERE recent),
+                   min(age) FILTER (WHERE recent),
+                   count(*) FILTER (WHERE recent AND age <= 2),
+                   count(*) FILTER (WHERE recent AND age <= 5),
+                   count(DISTINCT model_year) FILTER (WHERE recent),
+                   sum(count(*) FILTER (WHERE recent)) OVER vehicle,
+                   sum(count(*) FILTER (WHERE NOT recent)) OVER vehicle
+            FROM dated GROUP BY make, model, component
+            WINDOW vehicle AS (PARTITION BY make, model)
+        )
+        SELECT * FROM cluster WHERE n >= %(minimum)s ORDER BY make, model, component
         """,
         {
             "recent": recent,
-            "history": history,
+            "month": day - timedelta(days=30),
+            "history": recent - timedelta(days=HISTORY_DAYS),
+            "year": day.year,
             "unspecific": list(UNSPECIFIC),
             "minimum": MIN_RECENT,
         },
     )
-    return [Cluster(a, b, c, frozenset(y), r, h) for a, b, c, y, r, h in cur]
+    clusters = []
+    for make, model, component, years, n, history, *rest in cur:
+        past = (
+            recalls[make, model],
+            recalls[make, model, component],
+            recalls[make],
+            recalls[None, component],
+        )
+        signals = tuple(math.nan if v is None else float(v) for v in (n, history, *rest, *past))
+        clusters.append(
+            Cluster(make, model, component, frozenset(years), n, history, signals=signals)
+        )
+    return clusters
+
+
+def _recall_history(cur: psycopg.Cursor, day: date) -> Counter:
+    """Distinct campaigns in the last three years, by vehicle, system and make."""
+    cur.execute(
+        "SELECT DISTINCT campaign, make, model, component FROM asof.recalls "
+        "WHERE received_date > %s",
+        (day - timedelta(days=3 * 365),),
+    )
+    groups = set()
+    for campaign, make, model, component in cur:
+        for group in (make, (make, model), (make, model, component), (None, component)):
+            groups.add((campaign, group))
+    return Counter(group for _, group in groups)
 
 
 def poisson_tail(k: int, mean: float) -> float:
@@ -78,10 +140,7 @@ def poisson_tail(k: int, mean: float) -> float:
 
 
 def _ranked(clusters: list[Cluster], score: Callable[[Cluster], float]) -> list[Cluster]:
-    scored = [
-        Cluster(c.make, c.model, c.component, c.model_years, c.recent, c.history, score(c))
-        for c in clusters
-    ]
+    scored = [replace(c, score=score(c)) for c in clusters]
     return sorted(scored, key=lambda c: (-c.score, c.key))
 
 

@@ -4,8 +4,8 @@ Faultline looks for emerging vehicle defects in public safety complaints. It can
 any past day, raise alerts from only what was public then, and score them against the recalls
 that followed.
 
-This is the foundation: data loader, point-in-time database, replay harness and three baselines.
-There are no agents yet. They come next, and they have to beat the numbers below.
+It has a data loader, a point-in-time database, a replay harness, three baselines and a trained
+ranker. There are no agents yet. They have to beat the numbers below.
 
 ## Quick start
 
@@ -16,31 +16,37 @@ docker compose up -d
 uv sync
 uv run faultline download                     # about 215 MB from NHTSA, saved to data/<today>/
 uv run faultline load data/<today>            # add --makes FORD HONDA for a smaller set
-uv run faultline replay --start 2018-01-01 --end 2023-12-31 --out results/dev.json
+uv run faultline replay --start 2021-01-04 --end 2023-12-31 --train-start 2017-04-03
 ```
 
 Set `DATABASE_URL` to use another Postgres server.
 
-## Baseline results
+## Results
 
-Development window 2018-01-01 to 2023-12-31, all makes, 10 alerts a week, one-year horizon,
-NHTSA files downloaded 2026-12-30.
+2021-01-04 to 2023-12-31, all makes, 10 alerts a week, one-year horizon, NHTSA files downloaded
+2026-12-30. The ranker is trained on 2017-04 to 2020-01.
 
-| Detector | Precision | Recalls caught | Detectable caught | Median lead (days) |
+| Detector | Precision | Gain over count (95% interval) | Detectable caught | Median lead (days) |
 | --- | --- | --- | --- | --- |
-| chance | 5.9% (155/2610) | 3.5% (156/4476) | 26.6% (139/522) | 188 |
-| count | 9.3% (243/2610) | 4.9% (220/4476) | 38.5% (201/522) | 193 |
-| surge | 7.5% (195/2610) | 4.5% (200/4476) | 30.8% (161/522) | 145.5 |
+| chance | 5.8% (60/1040) | -4.3 to +0.0 points | 26.5% (60/226) | 181.5 |
+| count | 7.9% (82/1040) | | 44.7% (101/226) | 169 |
+| surge | 9.0% (94/1040) | -1.3 to +3.6 points | 37.6% (85/226) | 150 |
+| **ranker** | **12.6% (131/1040)** | **+2.2 to +7.1 points** | **51.3% (116/226)** | 164 |
 
 - **chance** picks active clusters at random. **count** takes those with the most complaints in 90
-  days. **surge** takes the most surprising rise over a cluster's own two-year rate.
+  days. **surge** takes the most surprising rise over a cluster's own two-year rate. **ranker**
+  learns from vehicle age, severity, growth and earlier recalls.
 - **Precision** is the share of alerts followed within a year by a recall of the same make, model
   and system with an overlapping model year.
-- **Detectable** recalls had at least five matching complaints in the year before. Only about one
-  recall in nine did, so complaints alone cannot catch most recalls.
+- **Precision is generous.** The recall may be for a different defect in the same system. In a blind
+  reading of 30 correct alerts per method, 13 of the ranker's and 10 of count's described the
+  recalled defect. See [the experiment notes](docs/experiments/001-grouping-and-ranking.md).
+- **Detectable** recalls had at least five matching complaints in the year before. Most recalls do
+  not, so complaints alone cannot catch them.
 - Lead time means little by itself: chance scores well on it too. Read it next to precision.
 
-**Do not tune on 2024 onward.** Keep it as the final test and run it once.
+**Do not tune on 2024 onward.** Keep it as the final test and run it once. 2021–2023 was used to accept
+the ranker, so treat it as development data from now on.
 
 ## How the future is kept out
 
@@ -72,7 +78,10 @@ NHTSA files downloaded 2026-12-30.
 | `src/faultline/ingest.py` | Download, parse and load the NHTSA files |
 | `src/faultline/components.py` | One vocabulary for vehicle systems |
 | `src/faultline/detectors.py` | Baselines. Add yours to `DETECTORS` |
+| `src/faultline/ranker.py` | Trained ranker |
 | `src/faultline/replay.py` | Weekly replay, matching and scoring |
+| `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
+| `docs/experiments/` | What was tried, including what failed |
 
 ## Tests
 
@@ -84,6 +93,6 @@ Each test creates and drops its own database, so loaded data is safe.
 
 ## Next
 
-1. Tag and embed complaints, and cluster by failure description instead of NHTSA's broad systems.
+1. Judge "same defect" with an LLM, tested against reviewed labels, so precision means what it says.
 2. Add search over complaints, bulletins and past investigations.
-3. Add one investigating agent that re-ranks clusters, and compare it with `count`.
+3. Add one investigating agent that re-ranks the ranker's shortlist, and compare it with the ranker.

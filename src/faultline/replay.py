@@ -2,9 +2,10 @@
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
-from statistics import median
+from random import Random
+from statistics import median, quantiles
 
 import psycopg
 
@@ -44,9 +45,12 @@ class Report:
     detectable: int  # recalls with enough earlier complaints to be findable
     detectable_caught: int
     median_lead_days: float | None
+    correct_by_week: dict[date, tuple[int, int]] = field(default_factory=dict, repr=False)
 
     def as_dict(self) -> dict:
-        return asdict(self) | {"start": self.start.isoformat(), "end": self.end.isoformat()}
+        values = asdict(self) | {"start": self.start.isoformat(), "end": self.end.isoformat()}
+        del values["correct_by_week"]
+        return values
 
 
 @dataclass(frozen=True)
@@ -167,6 +171,11 @@ def score(
         raise ValueError("the replay window must be longer than the horizon")
     judged = [a for a in alerts if a.day + timedelta(days=horizon) <= end]
     correct = [a for a in judged if any(matches(a, o, horizon) for o in outcomes)]
+    by_week: dict[date, tuple[int, int]] = {}
+    for found, right in ((judged, 0), (correct, 1)):
+        for a in found:
+            c, n = by_week.get(a.day, (0, 0))
+            by_week[a.day] = (c + right, n + 1 - right)
     eligible = [o for o in outcomes if o.received > start + timedelta(days=horizon)]
     leads = {}
     for outcome in eligible:
@@ -187,4 +196,22 @@ def score(
         detectable=len(detectable),
         detectable_caught=sum(o.campaign in leads for o in detectable),
         median_lead_days=median(leads.values()) if leads else None,
+        correct_by_week=by_week,
     )
+
+
+def precision_gain(report: Report, baseline: Report, draws: int = 2000) -> tuple[float, float]:
+    """95% interval for the precision difference, resampling whole weeks."""
+    days = sorted(report.correct_by_week.keys() | baseline.correct_by_week.keys())
+    rng = Random(0)
+
+    def precision(r: Report, sample: list[date]) -> float:
+        counts = [r.correct_by_week.get(d, (0, 0)) for d in sample]
+        return sum(c for c, _ in counts) / max(sum(n for _, n in counts), 1)
+
+    gains = []
+    for _ in range(draws):
+        sample = rng.choices(days, k=len(days))
+        gains.append(precision(report, sample) - precision(baseline, sample))
+    cuts = quantiles(gains, n=40)
+    return cuts[0], cuts[-1]
