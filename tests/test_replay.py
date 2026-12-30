@@ -5,7 +5,17 @@ from conftest import complaint, recall
 
 from faultline.detectors import DETECTORS, Cluster, poisson_tail
 from faultline.ingest import load
-from faultline.replay import Alert, Outcome, load_outcomes, matches, observe, run, score, weeks
+from faultline.replay import (
+    Alert,
+    Outcome,
+    load_outcomes,
+    matches,
+    observe,
+    precision_gain,
+    run,
+    score,
+    weeks,
+)
 
 START, END = date(2022, 1, 3), date(2024, 12, 30)
 KEY = ("ACME", "ROADSTER", "ENGINE")
@@ -85,3 +95,15 @@ def test_poisson_tail_known_values():
     assert poisson_tail(1, 1.0) == pytest.approx(0.19920, abs=1e-4)  # P = 1 - 1/e
     assert poisson_tail(3, 1.0) == pytest.approx(1.09521, abs=1e-4)  # P = 0.0803014
     assert poisson_tail(500, 1.0) > 1000
+
+
+def test_precision_gain_separates_a_clear_winner_from_a_tie():
+    days = weeks(START, date(2022, 12, 26))
+    outcomes = [outcome(date(2023, 1, 1))]
+    right = score("right", [alert(d) for d in days], outcomes, START, END)
+    wrong = score(
+        "wrong", [alert(d, key=("ACME", "SEDAN", "TIRES")) for d in days], outcomes, START, END
+    )
+    low, high = precision_gain(right, wrong)
+    assert low > 0.9 and high <= 1
+    assert precision_gain(right, right) == (0, 0)

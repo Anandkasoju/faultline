@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS raw.complaints (
     injured          int NOT NULL,
     deaths           int NOT NULL,
     narrative        text NOT NULL,
+    cites_recall     boolean NOT NULL,       -- about an existing recall, not a new defect
     PRIMARY KEY (odi_number, make, model, model_year, component_detail)
 );
 CREATE INDEX IF NOT EXISTS complaints_known_from ON raw.complaints (known_from);

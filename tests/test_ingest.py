@@ -4,7 +4,7 @@ import pytest
 from conftest import complaint
 
 from faultline.components import normalize
-from faultline.ingest import load
+from faultline.ingest import CITES_RECALL, load
 
 
 def test_load_drops_personal_fields_and_non_vehicles(conn, snapshot):
@@ -46,3 +46,15 @@ def test_changed_layout_fails_and_keeps_old_data(conn, snapshot):
 )
 def test_vocabularies_meet(published, system):
     assert normalize(published) == system
+
+
+@pytest.mark.parametrize(
+    ("narrative", "cites"),
+    [
+        ("TAKATA RECALL. STILL WAITING FOR PARTS", True),
+        ("RECEIVED NOTIFICATION OF NHTSA CAMPAIGN NUMBER: 16V384000", True),
+        ("BRAKES FAILED. THIS SHOULD BE A RECALL", False),
+    ],
+)
+def test_complaints_about_known_recalls_are_marked(narrative, cites):
+    assert bool(CITES_RECALL.search(narrative)) is cites
