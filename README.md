@@ -13,6 +13,17 @@ most likely to end in a safety recall.**
 This is one of the clearest hits, chosen to show the idea. Most alerts are not followed by a recall, and
 the [results](#does-it-work) below cover all of them.
 
+## See it in action
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard-light.png" width="800" alt="The Faultline dashboard for the week of 28 February 2022. It lists 10 alerts. The Hyundai Santa Cruz alert is open, showing complaints rising after the alert, what three drivers wrote, and the recall 220 days later.">
+</picture>
+
+Pick any week from 2021 or 2022 to see its 10 alerts, the complaints behind each one and what happened next.
+You can also hide the future and guess for yourself. To try it, download
+[the dashboard](docs/dashboard/index.html) and open it in a browser. It needs no setup.
+
 ## The problem
 
 When a car has a dangerous fault, drivers often notice first. They report it to the US road safety
@@ -29,7 +40,16 @@ flowchart TB
     B --> C["<b>3. Rank</b><br/>A model trained on past recalls<br/>scores every group"]
     C --> D["<b>4. Alert</b><br/>The 10 most worrying groups<br/>each week"]
     D --> E["<b>5. Check</b><br/>Was there a recall<br/>within a year?"]
+    E --> F["<b>6. Double-check</b><br/>An AI model reads both:<br/>is it the same fault?"]
 ```
+
+You can also **search one vehicle's history** by describing a problem. Two results from a real search, set to
+1 November 2022:
+
+> **"Loses power when accelerating from a stop"**, 2022 Hyundai Santa Cruz
+>
+> - **Recall 22V746000:** a transmission oil pump fault can cause a complete loss of drive power
+> - **Complaint 11452475:** "It will lose power and finally take off"
 
 ## Does it work?
 
@@ -70,7 +90,7 @@ An automated test rewrites the "future" data and confirms that no past alert cha
 | **Language model evaluation** | Tests a free local AI model on labelled cases before using its answers: [`judge.py`](src/faultline/judge.py) |
 | **Search** | Finds the right recall from a driver's description in the top 5 for 87% of 2,425 test complaints, against 82% for simply listing the newest: [`search.py`](src/faultline/search.py) |
 | **Database design** | Blocks future data with views and permissions: [`schema.sql`](src/faultline/schema.sql) |
-| **Testing** | 49 automated tests, run on every change: [`tests/`](tests) |
+| **Testing** | 51 automated tests, run on every change: [`tests/`](tests) |
 | **Honest experiments** | Writes up what failed as well as what worked: [experiments](docs/experiments) |
 
 **Built with** Python, PostgreSQL, scikit-learn, Gemma 4, Ollama, Docker and GitHub Actions.

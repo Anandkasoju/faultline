@@ -87,6 +87,12 @@ uv run faultline investigate --make hyundai --model "santa cruz" --component "po
 - **Untrusted text.** Complaints can contain anything, including instructions. The prompt says to ignore
   them and the tools are read-only, but there is no injection test yet.
 
+## Dashboard
+
+`docs/dashboard/index.html` is one self-contained page built from the ranker's alerts. To rebuild it, add
+`--dashboard docs/dashboard/index.html` to the replay command in the README. Phone numbers, email addresses
+and full VINs are removed from complaint text.
+
 ## How the future is kept out
 
 - Detectors read views in the `asof` schema, through a database role that cannot open the raw
@@ -125,6 +131,7 @@ uv run faultline investigate --make hyundai --model "santa cruz" --component "po
 | `src/faultline/llm.py` | Client for the language model |
 | `src/faultline/investigator.py` | The agent, its citation check and the case file |
 | `src/faultline/investigator_check.py` | Tests the agent on alerts with known results |
+| `src/faultline/dashboard.py`, `dashboard.html` | Writes a replay to one web page |
 | `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
 | `docs/experiments/` | What was tried, including what failed |
 
