@@ -4,20 +4,17 @@ This only scores past alerts. It reads recalls the detectors must never see.
 """
 
 import csv
-import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-import httpx
 import psycopg
 
 from .detectors import RECENT_DAYS
+from .llm import ChatModel
 from .replay import Alert, Outcome, matches
 
-URL = "http://localhost:11434/v1"  # Ollama. Any OpenAI-compatible server works.
-MODEL = "huggingface.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M"
 MAX_COMPLAINTS = 6
 MAX_CHARS = 250
 MAX_RECALLS = 3
@@ -51,14 +48,8 @@ class Case:
 
 
 class Judge:
-    def __init__(self, client: httpx.Client | None = None) -> None:
-        key = os.environ.get("JUDGE_API_KEY")
-        self.client = client or httpx.Client(
-            base_url=os.environ.get("JUDGE_URL", URL),
-            headers={"Authorization": f"Bearer {key}"} if key else {},
-            timeout=300,
-        )
-        self.model = os.environ.get("JUDGE_MODEL", MODEL)
+    def __init__(self, model: ChatModel | None = None) -> None:
+        self.model = model or ChatModel()
 
     def same_defect(self, case: Case) -> bool:
         """True if the complaints describe the defect in any of the recalls."""
@@ -67,19 +58,11 @@ class Judge:
         return any(self._ask(prompt(case, recall)) for recall in case.recalls)
 
     def _ask(self, text: str) -> bool:
-        body = {
-            "model": self.model,
-            "messages": [{"role": "user", "content": text}],
-            "temperature": 0,
-            "max_tokens": 5,
-            "reasoning_effort": "none",
-        }
-        response = self.client.post("chat/completions", json=body)
-        response.raise_for_status()
-        answer = response.json()["choices"][0]["message"]["content"] or ""
+        response = self.model.chat([{"role": "user", "content": text}], max_tokens=5)
+        answer = response["choices"][0]["message"]["content"] or ""
         word = answer.strip(" \n*.\"'").lower()
         if word not in ("yes", "no"):
-            raise ValueError(f"expected Yes or No from {self.model}, got {answer!r}")
+            raise ValueError(f"expected Yes or No from {self.model.name}, got {answer!r}")
         return word == "yes"
 
 
