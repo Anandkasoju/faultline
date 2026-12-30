@@ -29,7 +29,16 @@ flowchart TB
     B --> C["<b>3. Rank</b><br/>A model trained on past recalls<br/>scores every group"]
     C --> D["<b>4. Alert</b><br/>The 10 most worrying groups<br/>each week"]
     D --> E["<b>5. Check</b><br/>Was there a recall<br/>within a year?"]
+    E --> F["<b>6. Double-check</b><br/>An AI model reads both:<br/>is it the same fault?"]
 ```
+
+You can also **search one vehicle's history** by describing a problem. Two results from a real search, set to
+1 November 2022:
+
+> **"Loses power when accelerating from a stop"**, 2022 Hyundai Santa Cruz
+>
+> - **Recall 22V746000:** a transmission oil pump fault can cause a complete loss of drive power
+> - **Complaint 11452475:** "It will lose power and finally take off"
 
 ## Does it work?
 
