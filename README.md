@@ -1,114 +1,92 @@
+<div align="center">
+
 # Faultline
 
-**An early-warning system for car defects. It reads public driver complaints and picks out the ones
-most likely to end in a safety recall.**
+**Spots dangerous car problems early, by reading what drivers report.**
 
-[![Tests](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml/badge.svg)](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml)
+[**Open the live dashboard**](https://anandkasoju.github.io/faultline/docs/dashboard/) ·
+[How it works](#how-it-works) · [Does it work?](#does-it-work) · [For engineers](#for-engineers)
+
+</div>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-dark.svg">
   <img src="docs/images/story-light.svg" width="800" alt="Timeline of one real example, the 2022 Hyundai Santa Cruz. 18 February 2022: three owners report the new pickup losing power. 28 February 2022: Faultline puts it in that week's top 10. 6 October 2022: the maker recalls it for loss of drive power, 56,148 vehicles, 220 days after the alert.">
 </picture>
 
-This is one of the clearest hits, chosen to show the idea. Most alerts are not followed by a recall, and
-the [results](#does-it-work) below cover all of them.
+This is one of the clearest hits, chosen to show the idea. Most alerts are not followed by a recall, and the
+[results](#does-it-work) cover all of them.
 
-## Meet the agent
+## The idea
 
-Give the AI agent one alert and it investigates: it searches that vehicle's records, argues against its own
-case, and quotes the evidence. This is a real case file from the 60-alert test, shortened:
+When a car has a dangerous fault, its drivers often notice first. In the US, they can report it to the road
+safety agency, which publishes every report. If a fault is confirmed, the maker has to fix those cars for free.
+That is called a **recall**.
 
-> **Subaru Ascent, power train. As of 30 August 2021. Verdict: escalate**
->
-> Multiple drivers are reporting severe power train issues including transmission lurching, failure to
-> accelerate, and chain snapping.
->
-> **Against:** The existing recalls cover issues with the transmission hydraulic sensor and PCV valve, which
-> are different from the reported chain snapping and loss of power/lurching.
->
-> - **Complaint 11430764:** "The transmission chain had snapped"
-> - **Complaint 11429435:** "the car lurched forward but would not move, engine was running"
+The trouble is volume. About 1,000 reports arrive each week, so three or four that describe the same fault are
+easy to miss. Faultline goes through them all and picks **the 10 problems most worth a closer look each week**.
 
-**What happened next:** 101 days later, Subaru recalled the Ascent because a software error could let the
-clutch engage before the drive chain was fully clamped (recall 21V955000).
+## How it works
 
-This is one of its best cases. Here is how it did overall:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/steps-dark.svg">
+  <img src="docs/images/steps-light.svg" width="800" alt="Four steps. 1: Drivers report problems, about 1,000 public reports each week. 2: Faultline picks 10, having learned from past recalls which patterns matter. 3: An AI agent investigates, searching the records and quoting the evidence. 4: History marks the answer: was that car recalled within a year?">
+</picture>
 
-- **Its evidence holds up.** Code checks that every quote is real. In 40 claims read by a larger AI model, 37
-  were supported by the record they cite.
-- **Its verdicts do not, yet.** On 60 past alerts they were no better than guessing. So the trained model picks
-  the alerts, and the agent explains them. [Read the experiment](docs/experiments/004-investigator.md).
+Steps 1, 2 and 4 cover every week of the test. The agent in step 3 looks into any alert you give it.
 
-## See it in action
+## What the AI agent writes
 
+The agent works like a careful researcher. It reads the reports, looks for reasons it could be wrong, and
+backs up what it says with real quotes. This is one of its case files, shortened and put in plain words:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/case-dark.svg">
+  <img src="docs/images/case-light.svg" width="800" alt="A case file for the Subaru Ascent, written as of 30 August 2021, about engine and gearbox problems. Verdict: look closer. One driver said the transmission chain had snapped. Another said the car lurched forward but would not move. The agent says earlier recalls do not explain it, because they covered a sensor and a valve. What happened next: Subaru recalled it 101 days later, because the clutch could engage before the chain was held tight.">
+</picture>
+
+This is one of its best cases. Overall, its **evidence is good**: an AI check found that 37 of 40 claims
+matched the report they quoted. Its **verdicts are not reliable yet**: on 60 past alerts they were no better
+than guessing. So the agent explains alerts, and does not choose them.
+
+## Try it yourself
+
+<a href="https://anandkasoju.github.io/faultline/docs/dashboard/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
   <img src="docs/images/dashboard-light.png" width="800" alt="The Faultline dashboard for the week of 28 February 2022. It lists 10 alerts. The Hyundai Santa Cruz alert is open, showing complaints rising after the alert, what three drivers wrote, and the recall 220 days later.">
 </picture>
+</a>
 
-**[Open the live dashboard](https://anandkasoju.github.io/faultline/docs/dashboard/)**. Pick any week from 2021 or 2022 to see its 10 alerts,
-the complaints behind each one and what happened next. You can also hide the future and guess for yourself.
-
-## The problem
-
-When a car has a dangerous fault, drivers often notice first. They report it to the US road safety
-agency, NHTSA, which publishes every complaint. About 1,000 arrive each week, so an early pattern of three
-or four similar reports is easy to miss.
-
-Faultline narrows that down to **10 vehicles worth a closer look each week**.
-
-## How it works
-
-```mermaid
-flowchart TB
-    A["<b>1. Collect</b><br/>800,000 public complaints"] --> B["<b>2. Group</b><br/>Same vehicle, same part<br/>such as Santa Cruz + power train"]
-    B --> C["<b>3. Rank</b><br/>A model trained on past recalls<br/>scores every group"]
-    C --> D["<b>4. Alert</b><br/>The 10 most worrying groups<br/>each week"]
-    D --> G["<b>5. Investigate</b><br/>An AI agent searches the records<br/>and writes a cited case file"]
-    D --> E["<b>6. Check</b><br/>Was there a recall<br/>within a year?"]
-    E --> F["<b>7. Double-check</b><br/>An AI model reads both:<br/>is it the same fault?"]
-```
-
-The agent runs on any alert you choose. Steps 6 and 7 only score past alerts, and the agent never sees them.
-
-You can also **search one vehicle's history** by describing a problem. Two results from a real search, set to
-1 November 2022:
-
-> **"Loses power when accelerating from a stop"**, 2022 Hyundai Santa Cruz
->
-> - **Recall 22V746000:** a transmission oil pump fault can cause a complete loss of drive power
-> - **Complaint 11452475:** "It will lose power and finally take off"
+**[Open the live dashboard](https://anandkasoju.github.io/faultline/docs/dashboard/)**, pick a week from 2021 or
+2022, and see its 10 alerts. You can hide what happened next and guess for yourself.
 
 ## Does it work?
 
-It does better than simpler methods, and there is plenty of room to improve.
+Better than simpler methods, with plenty of room to improve.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/results-dark.svg">
   <img src="docs/images/results-light.svg" width="800" alt="Bar chart of how often an alert was followed by a recall. Faultline's trained model 12.6%, biggest sudden rise 9.0%, most complaints 7.9%, random picks 5.8%.">
 </picture>
 
-- **About 1 in 8 alerts was followed by a recall** of the same vehicle and part within a year. Random picks
-  managed about 1 in 17.
-- **It flagged 116 of the 226 recalls it had a fair chance to catch**, meaning those with at least five
-  complaints beforehand. Across all the recalls it caught, half were flagged more than five months early.
-- **A match is not always the same fault.** A small AI model read every successful alert and
-  judged that about a third described the exact fault that was later recalled. It is a rough check:
-  [it matched 73% of 60 test labels](docs/experiments/002-same-defect-judge.md), which a larger AI model wrote.
+- **About 1 in 8 alerts was followed by a recall** within a year. Random picks managed about 1 in 17.
+- **It caught about half of the recalls it had a fair chance to catch:** 116 of 226. A fair chance
+  means at least five earlier reports to go on.
+- **Not every match is the same fault.** The recall is for the same car and the same part, but a rough AI check
+  suggests that only about a third were for exactly what drivers had described.
 
-## Why you can trust the score
+### No peeking at the future
 
-It is easy to "predict" the past if the answers leak in. Faultline is tested as if it were running back
-then, and the database itself blocks anything published later.
+It is easy to "predict" the past if the answers leak in. So Faultline is tested as if it were running back then,
+and its database refuses to show anything published later.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/rewind-dark.svg">
   <img src="docs/images/rewind-light.svg" width="800" alt="Diagram of the test. Pretend today is 28 February 2022. Faultline reads only the past, and the database refuses to show the future. Raise 10 alerts, uncover the next year and mark each alert, then move on one week and repeat.">
 </picture>
 
-An automated test rewrites the "future" data and confirms that no past alert changes.
-
-## Skills this project shows
+## For engineers
 
 | Skill | Where to see it |
 | --- | --- |
@@ -119,11 +97,13 @@ An automated test rewrites the "future" data and confirms that no past alert cha
 | **Data engineering** | Over a million messy rows, with future data blocked: [`ingest.py`](src/faultline/ingest.py), [`schema.sql`](src/faultline/schema.sql) |
 | **Testing** | 73 automated tests, run on every change: [`tests/`](tests) |
 
+[![Tests](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml/badge.svg)](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml)
+
 **Built with** Python, PostgreSQL, scikit-learn, Gemma 4, Ollama, Docker and GitHub Actions.
 
 **Next:** several agents working together, if they can beat the trained model and a single prompt.
 
-## Read more
+**Go deeper**
 
 - [Run it yourself](docs/technical.md#run-it-yourself): setup with Docker, in five commands
 - [Technical notes](docs/technical.md): exact results, rules, limits, code layout and tests

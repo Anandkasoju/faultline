@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif">
+<rect x="1" y="1" width="798" height="518" rx="14" fill="#191919" stroke="#474747"/>
+<text x="32" y="50" fill="#efefef" font-size="27" font-weight="700" text-anchor="start">Case file: Subaru Ascent</text>
+<text x="32" y="82" fill="#9c9c9c" font-size="20" font-weight="400" text-anchor="start">Engine and gearbox problems, as of 30 August 2021</text>
+<rect x="608" y="26" width="160" height="40" rx="20" fill="#338ced"/>
+<text x="688" y="53" fill="#ffffff" font-size="20" font-weight="700" text-anchor="middle">Look closer</text>
+<text x="32" y="130" fill="#efefef" font-size="21" font-weight="700" text-anchor="start">What drivers said</text>
+<rect x="32" y="148" width="736" height="76" rx="10" fill="#262626"/>
+<text x="52" y="180" fill="#efefef" font-size="22" font-weight="600" text-anchor="start">“The transmission chain had snapped”</text>
+<text x="52" y="208" fill="#9c9c9c" font-size="18" font-weight="400" text-anchor="start">Driver report 11430764</text>
+<rect x="32" y="236" width="736" height="76" rx="10" fill="#262626"/>
+<text x="52" y="268" fill="#efefef" font-size="22" font-weight="600" text-anchor="start">“the car lurched forward but would not move”</text>
+<text x="52" y="296" fill="#9c9c9c" font-size="18" font-weight="400" text-anchor="start">Driver report 11429435</text>
+<text x="32" y="358" fill="#efefef" font-size="21" font-weight="700" text-anchor="start">Could an earlier recall explain it?</text>
+<text x="32" y="388" fill="#efefef" font-size="21" font-weight="400" text-anchor="start">The agent says no: those covered a sensor and a valve.</text>
+<rect x="32" y="412" width="736" height="84" rx="10" fill="#17304d"/>
+<text x="52" y="447" fill="#efefef" font-size="22" font-weight="700" text-anchor="start">What happened next: recalled 101 days later</text>
+<text x="52" y="477" fill="#efefef" font-size="20" font-weight="400" text-anchor="start">The clutch could engage before the chain was held tight.</text>
+</svg>
