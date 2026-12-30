@@ -68,8 +68,9 @@ An automated test rewrites the "future" data and confirms that no past alert cha
 | **Machine learning** | Trains a ranking model and compares it with three simpler methods: [`ranker.py`](src/faultline/ranker.py) |
 | **Evaluation** | Replays history week by week and reports how certain the gain is: [`replay.py`](src/faultline/replay.py) |
 | **Language model evaluation** | Tests a free local AI model on labelled cases before using its answers: [`judge.py`](src/faultline/judge.py) |
+| **Search** | Finds the right recall from a driver's description in the top 5 for 87% of 2,425 test complaints, against 82% for simply listing the newest: [`search.py`](src/faultline/search.py) |
 | **Database design** | Blocks future data with views and permissions: [`schema.sql`](src/faultline/schema.sql) |
-| **Testing** | 39 automated tests, run on every change: [`tests/`](tests) |
+| **Testing** | 49 automated tests, run on every change: [`tests/`](tests) |
 | **Honest experiments** | Writes up what failed as well as what worked: [experiments](docs/experiments) |
 
 **Built with** Python, PostgreSQL, scikit-learn, Gemma 4, Ollama, Docker and GitHub Actions.
@@ -80,10 +81,11 @@ An automated test rewrites the "future" data and confirms that no past alert cha
 | --- | --- |
 | Data loading, time-travel testing and the trained model | ✅ Done |
 | A language model that checks whether an alert and a recall describe the same fault | ✅ First version done |
-| Search across complaints and past investigations | Next |
-| AI agents that investigate each alert and write up the evidence | Planned |
+| Search across complaints, recalls and past investigations | ✅ First version done |
+| An AI agent that investigates each alert and writes up the evidence | Next |
+| Several agents working together, if they beat a single one | Planned |
 
-There are no AI agents in the project yet. When they arrive, they will have to beat the scores above.
+There are no AI agents in the project yet. When one arrives, it will have to beat the scores above.
 
 ## Run it yourself
 
@@ -97,6 +99,13 @@ uv run faultline load data/<today>    # use the folder name that download create
 uv run faultline replay --start 2021-01-04 --end 2023-12-31 --train-start 2017-04-03
 ```
 
+Then ask it about a vehicle, as of any day:
+
+```sh
+uv run faultline search "loses power when accelerating" \
+  --make hyundai --model "santa cruz" --year 2022 --as-of 2022-11-01
+```
+
 Set `DATABASE_URL` to use another Postgres server. To try a smaller set, add `--makes FORD HONDA` to the
 `load` command.
 
@@ -105,6 +114,7 @@ Set `DATABASE_URL` to use another Postgres server. To try a smaller set, add `--
 - [Technical notes](docs/technical.md): exact results, rules, limits, code layout and tests
 - [Experiment 001](docs/experiments/001-grouping-and-ranking.md): the idea that failed and the model that worked
 - [Experiment 002](docs/experiments/002-same-defect-judge.md): how far a small AI model can be trusted
+- [Experiment 003](docs/experiments/003-search.md): why simple keyword search was enough
 
 Data comes from [NHTSA](https://www.nhtsa.gov/nhtsa-datasets-and-apis). Faultline is an independent project
 and is not a source of safety advice. To check a car for recalls, use
