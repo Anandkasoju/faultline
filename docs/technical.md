@@ -66,6 +66,27 @@ stems). It reads through the date-limited views, and its word statistics come on
 searches, so later records cannot change a ranking. Results and the embedding comparison are in
 [experiment 003](experiments/003-search.md).
 
+## The investigating agent
+
+`faultline investigate` takes one alert, searches that vehicle's records up to four times, and writes a
+case file with a verdict, the best argument against it, and claims that each quote a record. It needs the
+same local model as the same-defect check. Results are in [experiment 004](experiments/004-investigator.md).
+
+```sh
+uv run faultline investigate --make hyundai --model "santa cruz" --component "power train" \
+  --as-of 2022-02-28
+```
+
+- **Limited tools.** The model can search or finish. The vehicle and the day are fixed by code, and the
+  search runs through the date-limited views, so it writes no SQL and cannot ask about a later day.
+- **Checked claims.** Code confirms that each cited record was shown to the model and contains the quote.
+  A claim that fails gets one chance to be fixed, then it is removed. This proves the quote is real. It does
+  not prove that the claim follows from the quote.
+- **Hidden names.** The model may remember famous recalls, so the make, model, years and record numbers are
+  masked. This is not perfect: a related model or a part name can still give the vehicle away.
+- **Untrusted text.** Complaints can contain anything, including instructions. The prompt says to ignore
+  them and the tools are read-only, but there is no injection test yet.
+
 ## How the future is kept out
 
 - Detectors read views in the `asof` schema, through a database role that cannot open the raw
@@ -101,6 +122,9 @@ searches, so later records cannot change a ranking. Results and the embedding co
 | `src/faultline/judge.py` | Optional language-model check for the same defect |
 | `src/faultline/search.py` | Keyword search over one vehicle's records |
 | `src/faultline/search_check.py` | Tests search on complaints that name a recall |
+| `src/faultline/llm.py` | Client for the language model |
+| `src/faultline/investigator.py` | The agent, its citation check and the case file |
+| `src/faultline/investigator_check.py` | Tests the agent on alerts with known results |
 | `labels/` | Alerts read by hand (by Claude), with a same-defect verdict |
 | `docs/experiments/` | What was tried, including what failed |
 
