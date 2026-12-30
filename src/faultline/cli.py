@@ -68,7 +68,7 @@ def _check_judge(args: argparse.Namespace) -> None:
         for case, label in judge.labelled_cases(conn, args.labels):
             pairs.append((model.same_defect(case), label))
     figures = ", ".join(f"{k} {v:.2f}" for k, v in judge.agreement(pairs).items())
-    print(f"{model.model} on {len(pairs)} labels: {figures}")
+    print(f"{model.model.name} on {len(pairs)} labels: {figures}")
 
 
 def _search(args: argparse.Namespace) -> None:

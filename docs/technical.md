@@ -56,7 +56,7 @@ uv run faultline replay --start 2021-01-04 --end 2023-12-31 --train-start 2017-0
 ```
 
 If Ollama's memory use keeps growing, start it with `LLAMA_ARG_CACHE_RAM=0`. To use another provider with
-an OpenAI-compatible API, set `JUDGE_URL`, `JUDGE_MODEL` and `JUDGE_API_KEY`. Only the local setup has been
+an OpenAI-compatible API, set `LLM_URL`, `LLM_MODEL` and `LLM_API_KEY`. Only the local setup has been
 tested. The complaint text is sent to whichever server you choose.
 
 ## Search
