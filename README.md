@@ -13,6 +13,32 @@ most likely to end in a safety recall.**
 This is one of the clearest hits, chosen to show the idea. Most alerts are not followed by a recall, and
 the [results](#does-it-work) below cover all of them.
 
+## Meet the agent
+
+Give the AI agent one alert and it investigates: it searches that vehicle's records, argues against its own
+case, and quotes the evidence. This is a real case file from the 60-alert test, shortened:
+
+> **Subaru Ascent, power train. As of 30 August 2021. Verdict: escalate**
+>
+> Multiple drivers are reporting severe power train issues including transmission lurching, failure to
+> accelerate, and chain snapping.
+>
+> **Against:** The existing recalls cover issues with the transmission hydraulic sensor and PCV valve, which
+> are different from the reported chain snapping and loss of power/lurching.
+>
+> - **Complaint 11430764:** "The transmission chain had snapped"
+> - **Complaint 11429435:** "the car lurched forward but would not move, engine was running"
+
+**What happened next:** 101 days later, Subaru recalled the Ascent because a software error could let the
+clutch engage before the drive chain was fully clamped (recall 21V955000).
+
+This is one of its best cases. Here is how it did overall:
+
+- **Its evidence holds up.** Code checks that every quote is real. In 40 claims read by a larger AI model, 37
+  were supported by the record they cite.
+- **Its verdicts do not, yet.** On 60 past alerts they were no better than guessing. So the trained model picks
+  the alerts, and the agent explains them. [Read the experiment](docs/experiments/004-investigator.md).
+
 ## See it in action
 
 <picture>
@@ -39,9 +65,12 @@ flowchart TB
     A["<b>1. Collect</b><br/>800,000 public complaints"] --> B["<b>2. Group</b><br/>Same vehicle, same part<br/>such as Santa Cruz + power train"]
     B --> C["<b>3. Rank</b><br/>A model trained on past recalls<br/>scores every group"]
     C --> D["<b>4. Alert</b><br/>The 10 most worrying groups<br/>each week"]
-    D --> E["<b>5. Check</b><br/>Was there a recall<br/>within a year?"]
-    E --> F["<b>6. Double-check</b><br/>An AI model reads both:<br/>is it the same fault?"]
+    D --> G["<b>5. Investigate</b><br/>An AI agent searches the records<br/>and writes a cited case file"]
+    D --> E["<b>6. Check</b><br/>Was there a recall<br/>within a year?"]
+    E --> F["<b>7. Double-check</b><br/>An AI model reads both:<br/>is it the same fault?"]
 ```
+
+The agent runs on any alert you choose. Steps 6 and 7 only score past alerts, and the agent never sees them.
 
 You can also **search one vehicle's history** by describing a problem. Two results from a real search, set to
 1 November 2022:
@@ -84,57 +113,20 @@ An automated test rewrites the "future" data and confirms that no past alert cha
 
 | Skill | Where to see it |
 | --- | --- |
-| **Data engineering** | Loads over a million rows of messy government data into Postgres: [`ingest.py`](src/faultline/ingest.py) |
-| **Machine learning** | Trains a ranking model and compares it with three simpler methods: [`ranker.py`](src/faultline/ranker.py) |
-| **Evaluation** | Replays history week by week and reports how certain the gain is: [`replay.py`](src/faultline/replay.py) |
-| **Language model evaluation** | Tests a free local AI model on labelled cases before using its answers: [`judge.py`](src/faultline/judge.py) |
-| **AI agent** | Investigates one alert with its own searches, then writes a case file where every claim must quote a real record: [`investigator.py`](src/faultline/investigator.py) |
-| **Search** | Finds the right recall from a driver's description in the top 5 for 87% of 2,425 test complaints, against 82% for simply listing the newest: [`search.py`](src/faultline/search.py) |
-| **Database design** | Blocks future data with views and permissions: [`schema.sql`](src/faultline/schema.sql) |
+| **AI agents** | Tool use, limited access and checked citations: [`investigator.py`](src/faultline/investigator.py) |
+| **AI evaluation** | Agent tested against a single prompt, AI judge tested against labels: [experiments](docs/experiments) |
+| **Search** | Right recall in the top 5 for 87% of 2,425 test complaints: [`search.py`](src/faultline/search.py) |
+| **Machine learning** | A ranking model, replayed week by week: [`ranker.py`](src/faultline/ranker.py), [`replay.py`](src/faultline/replay.py) |
+| **Data engineering** | Over a million messy rows, with future data blocked: [`ingest.py`](src/faultline/ingest.py), [`schema.sql`](src/faultline/schema.sql) |
 | **Testing** | 73 automated tests, run on every change: [`tests/`](tests) |
-| **Honest experiments** | Writes up what failed as well as what worked: [experiments](docs/experiments) |
 
 **Built with** Python, PostgreSQL, scikit-learn, Gemma 4, Ollama, Docker and GitHub Actions.
 
-## What is done and what is next
-
-| Stage | Status |
-| --- | --- |
-| Data loading, time-travel testing and the trained model | ✅ Done |
-| A language model that checks whether an alert and a recall describe the same fault | ✅ First version done |
-| Search across complaints, recalls and past investigations | ✅ First version done |
-| An AI agent that investigates an alert and writes up the evidence | ✅ First version done |
-| Several agents working together, if they beat a single one | Planned |
-
-**What the agent can and cannot do:** its write-ups are well supported. In a check of 40 claims, also made by
-an AI, 37 matched the record they quoted. Its verdicts were no better than guessing on 60 past alerts, so it
-explains alerts and does not choose them. A team of agents has to beat the trained model and a single prompt.
-[Experiment 004](docs/experiments/004-investigator.md) has the details.
-
-## Run it yourself
-
-You need [Docker](https://docs.docker.com/get-docker/) and [uv](https://docs.astral.sh/uv/).
-
-```sh
-docker compose up -d                  # start the database
-uv sync                               # install the project
-uv run faultline download             # get the public data, about 215 MB
-uv run faultline load data/<today>    # use the folder name that download created
-uv run faultline replay --start 2021-01-04 --end 2023-12-31 --train-start 2017-04-03
-```
-
-Then ask it about a vehicle, as of any day:
-
-```sh
-uv run faultline search "loses power when accelerating" \
-  --make hyundai --model "santa cruz" --year 2022 --as-of 2022-11-01
-```
-
-Set `DATABASE_URL` to use another Postgres server. To try a smaller set, add `--makes FORD HONDA` to the
-`load` command.
+**Next:** several agents working together, if they can beat the trained model and a single prompt.
 
 ## Read more
 
+- [Run it yourself](docs/technical.md#run-it-yourself): setup with Docker, in five commands
 - [Technical notes](docs/technical.md): exact results, rules, limits, code layout and tests
 - [Experiment 001](docs/experiments/001-grouping-and-ranking.md): the idea that failed and the model that worked
 - [Experiment 002](docs/experiments/002-same-defect-judge.md): how far a small AI model can be trusted

@@ -2,6 +2,30 @@
 
 The [README](../README.md) gives the short version. This page has the exact numbers, rules and limits.
 
+## Run it yourself
+
+You need [Docker](https://docs.docker.com/get-docker/) and [uv](https://docs.astral.sh/uv/).
+
+```sh
+docker compose up -d                  # start the database
+uv sync                               # install the project
+uv run faultline download             # get the public data, about 215 MB
+uv run faultline load data/<today>    # use the folder name that download created
+uv run faultline replay --start 2021-01-04 --end 2023-12-31 --train-start 2017-04-03
+```
+
+Then ask it about a vehicle, as of any day:
+
+```sh
+uv run faultline search "loses power when accelerating" \
+  --make hyundai --model "santa cruz" --year 2022 --as-of 2022-11-01
+```
+
+Set `DATABASE_URL` to use another Postgres server. To try a smaller set, add `--makes FORD HONDA` to the
+`load` command.
+
+The agent and the same-defect check also need a [local model](#the-same-defect-check-optional).
+
 ## Data flow
 
 ```mermaid
@@ -92,7 +116,7 @@ uv run faultline investigate --make hyundai --model "santa cruz" --component "po
 ## Dashboard
 
 `docs/dashboard/index.html` is one self-contained page built from the ranker's alerts. To rebuild it, add
-`--dashboard docs/dashboard/index.html` to the replay command in the README. Phone numbers, email addresses
+`--dashboard docs/dashboard/index.html` to the replay command above. Phone numbers, email addresses
 and full VINs are removed from complaint text.
 
 ## How the future is kept out
