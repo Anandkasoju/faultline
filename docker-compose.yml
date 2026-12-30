@@ -1,0 +1,11 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: faultline
+      POSTGRES_PASSWORD: faultline # local development only
+      POSTGRES_DB: faultline
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+volumes:
+  db:
