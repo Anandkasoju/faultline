@@ -44,8 +44,9 @@ It does better than simpler methods, and there is plenty of room to improve.
   managed about 1 in 17.
 - **It flagged 116 of the 226 recalls it had a fair chance to catch**, meaning those with at least five
   complaints beforehand. Across all the recalls it caught, half were flagged more than five months early.
-- **A match is not always the same fault.** An AI model read 30 of the successful alerts,
-  and judged that 13 described the fault that was later recalled.
+- **A match is not always the same fault.** A small AI model read every successful alert and
+  judged that about a third described the exact fault that was later recalled. It is a rough check:
+  [it matched 73% of 60 test labels](docs/experiments/002-same-defect-judge.md), which a larger AI model wrote.
 
 ## Why you can trust the score
 
@@ -66,23 +67,23 @@ An automated test rewrites the "future" data and confirms that no past alert cha
 | **Data engineering** | Loads over a million rows of messy government data into Postgres: [`ingest.py`](src/faultline/ingest.py) |
 | **Machine learning** | Trains a ranking model and compares it with three simpler methods: [`ranker.py`](src/faultline/ranker.py) |
 | **Evaluation** | Replays history week by week and reports how certain the gain is: [`replay.py`](src/faultline/replay.py) |
+| **Language model evaluation** | Tests a free local AI model on labelled cases before using its answers: [`judge.py`](src/faultline/judge.py) |
 | **Database design** | Blocks future data with views and permissions: [`schema.sql`](src/faultline/schema.sql) |
-| **Testing** | 29 automated tests, run on every change: [`tests/`](tests) |
-| **Honest experiments** | Writes up what failed as well as what worked: [experiment 001](docs/experiments/001-grouping-and-ranking.md) |
+| **Testing** | 39 automated tests, run on every change: [`tests/`](tests) |
+| **Honest experiments** | Writes up what failed as well as what worked: [experiments](docs/experiments) |
 
-**Built with** Python, PostgreSQL, scikit-learn, Docker and GitHub Actions.
+**Built with** Python, PostgreSQL, scikit-learn, Gemma 4, Ollama, Docker and GitHub Actions.
 
 ## What is done and what is next
 
 | Stage | Status |
 | --- | --- |
 | Data loading, time-travel testing and the trained model | ✅ Done |
-| A language model that checks whether an alert and a recall describe the same fault | Next |
-| Search across complaints and past investigations | Planned |
+| A language model that checks whether an alert and a recall describe the same fault | ✅ First version done |
+| Search across complaints and past investigations | Next |
 | AI agents that investigate each alert and write up the evidence | Planned |
 
-There are no language models or AI agents in the project yet. When they arrive, they will have to beat the
-scores above.
+There are no AI agents in the project yet. When they arrive, they will have to beat the scores above.
 
 ## Run it yourself
 
@@ -103,6 +104,7 @@ Set `DATABASE_URL` to use another Postgres server. To try a smaller set, add `--
 
 - [Technical notes](docs/technical.md): exact results, rules, limits, code layout and tests
 - [Experiment 001](docs/experiments/001-grouping-and-ranking.md): the idea that failed and the model that worked
+- [Experiment 002](docs/experiments/002-same-defect-judge.md): how far a small AI model can be trusted
 
 Data comes from [NHTSA](https://www.nhtsa.gov/nhtsa-datasets-and-apis). Faultline is an independent project
 and is not a source of safety advice. To check a car for recalls, use
