@@ -17,6 +17,7 @@ from faultline.judge import (
     labelled_cases,
     prompt,
 )
+from faultline.llm import ChatModel
 from faultline.replay import Alert, load_outcomes
 
 KEY = ("ACME", "ROADSTER", "ENGINE")
@@ -33,7 +34,8 @@ def fake(answer, asked=None):
         content = answer(text) if callable(answer) else answer
         return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
 
-    return Judge(httpx.Client(transport=httpx.MockTransport(respond), base_url="http://judge/v1"))
+    client = httpx.Client(transport=httpx.MockTransport(respond), base_url="http://model/v1")
+    return Judge(ChatModel(client))
 
 
 @pytest.mark.parametrize(("answer", "verdict"), [("Yes", True), (" no.\n", False)])
