@@ -3,7 +3,7 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import ingest, judge, ranker, replay, search, search_check
+from . import dashboard, ingest, judge, ranker, replay, search, search_check
 from .db import as_of, connect, init_schema
 from .detectors import DETECTORS
 
@@ -39,6 +39,12 @@ def _replay(args: argparse.Namespace) -> None:
             f"| {name} | {_percent(r.correct_alerts, r.scored_alerts)} | {gain} "
             f"| {_percent(r.detectable_caught, r.detectable)} | {r.median_lead_days} |"
         )
+    if args.dashboard:
+        best = "ranker" if "ranker" in alerts else "surge"
+        with connect() as conn:
+            page = dashboard.build(conn, alerts[best], outcomes, args.end, args.horizon)
+        args.dashboard.parent.mkdir(parents=True, exist_ok=True)
+        args.dashboard.write_text(dashboard.render(page))
     if args.judge:
         _judge_replay(args, alerts, outcomes, reports)
     if args.out:
@@ -129,6 +135,7 @@ def main() -> None:
     p.add_argument(
         "--judge", action="store_true", help="also ask a language model about each correct alert"
     )
+    p.add_argument("--dashboard", type=Path, help="write the best detector's alerts to a web page")
     p.set_defaults(run=_replay)
 
     p = commands.add_parser("check-judge", help="compare the language model with labelled alerts")
