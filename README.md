@@ -4,7 +4,8 @@
 
 **Spots dangerous car problems early, by reading what drivers report.**
 
-[**Open the live dashboard**](https://anandkasoju.github.io/faultline/docs/dashboard/) ·
+[**Play: can you spot the recall?**](https://anandkasoju.github.io/faultline/docs/play/) ·
+[**Live dashboard**](https://anandkasoju.github.io/faultline/docs/dashboard/) ·
 [How it works](#how-it-works) · [Does it work?](#does-it-work) · [For engineers](#for-engineers)
 
 </div>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you spot the recall?</title>
+<meta name="description" content="Two real car problems. One was recalled within a year. Ten quick rounds with what drivers wrote.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Can you spot the recall?">
+<meta property="og:description" content="Two real car problems. One was recalled within a year. Can you tell which?">
+<meta property="og:url" content="https://anandkasoju.github.io/faultline/docs/play/">
+<meta property="og:image" content="https://anandkasoju.github.io/faultline/docs/play/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--card:#fff;--ink:#191919;--soft:#5f5f5f;--line:#d9d9d9;--accent:#1f6fc9;--tint:#e9f2fd;--good:#006c10;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--soft:#a6a6a6;--line:#3a3a3a;--accent:#5aa5f2;--tint:#17304d;--good:#53c556;--bad:#ff8a80}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+main{max-width:880px;margin:auto;padding:24px 16px 48px}
+h1{font-size:28px;line-height:1.2;margin:0}p{margin:8px 0}.soft{color:var(--soft)}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.pick{font:inherit;color:inherit;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:10px}
+.pick:not(:disabled):hover{border-color:var(--accent)}.pick:disabled{cursor:default;color:inherit}
+.pick b{font-size:19px;line-height:1.25}.pick q{quotes:none;display:block;border-left:3px solid var(--line);padding-left:10px;font-size:15px;overflow-wrap:anywhere}
+.caps{text-transform:lowercase}.caps::first-letter{text-transform:uppercase}
+.pick.yes{border-color:var(--good)}.mark{font-weight:600;font-size:15px}.yes .mark{color:var(--good)}
+#said{font-size:19px;font-weight:600;margin:0}.right{color:var(--good)}.wrong{color:var(--bad)}
+.go{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 22px;background:var(--accent);color:var(--page);cursor:pointer}
+.plain{background:none;color:var(--accent);border:2px solid var(--accent);padding:10px 20px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}a{color:var(--accent)}
+.score{font-size:56px;font-weight:700;line-height:1.1;margin:12px 0}
+.tiles{font-size:24px;letter-spacing:2px}
+footer{border-top:1px solid var(--line);margin-top:32px;padding-top:12px;font-size:14px}
+@media(max-width:640px){#cards{grid-template-columns:1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Which one was recalled?</h1>
+<section id="game">
+<p class="soft" id="ask">Drivers reported both of these to the US road safety agency. Only one was recalled within a year.</p>
+<p class="soft" id="where"></p>
+<div id="cards"></div>
+<div id="after" aria-live="polite" hidden><p id="said"></p><p id="why"></p><div class="row"><button class="go" id="next">Next</button></div></div>
+</section>
+<section id="end" hidden>
+<p class="score" id="score" tabindex="-1"></p>
+<p class="tiles" id="tiles" role="img"></p>
+<p id="versus"></p>
+<div class="row"><button class="go" id="share">Share my score</button><button class="go plain" id="more">Play 10 more</button><span id="copied" role="status"></span></div>
+<p>These alerts came from <b>Faultline</b>, which sorts through about 1,000 driver reports a week and picks 10 worth a closer look. <a href="../dashboard/">See every week's picks</a> or <a href="https://github.com/Anandkasoju/faultline">read how it was built and tested</a>.</p>
+</section>
+<footer class="soft">
+<p id="fair"></p>
+<p>Driver reports come from the public NHTSA files, are shortened, and are not verified. This is not safety advice. To check a car, use <a href="https://www.nhtsa.gov/recalls">nhtsa.gov/recalls</a>.</p>
+</footer>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent), SET = 10;
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const date = s => new Date(s + "T00:00Z").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric", timeZone: "UTC"});
+let start = 0, at = 0, got = [];
+
+function draw() {
+  const r = D.rounds[start + at];
+  $("game").hidden = false; $("end").hidden = true; $("after").hidden = true;
+  $("title").textContent = "Which one was recalled?";
+  $("where").textContent = `Round ${at + 1} of ${SET}. It is ${date(r.day)}.`;
+  $("cards").replaceChildren(...r.cards.map((c, i) => {
+    const b = el("button", null, "pick"), name = el("span");
+    name.append(el("b", c.vehicle), el("br"), el("span", `${c.part}, ${c.recent} recent reports`, "soft"));
+    b.append(name, ...c.quotes.map(q => el("q", q, q === q.toUpperCase() ? "caps" : "")));
+    b.addEventListener("click", () => choose(i));
+    return b;
+  }));
+}
+
+function choose(i) {
+  const r = D.rounds[start + at], right = i === r.answer, c = r.cards[r.answer].recall;
+  got.push(right);
+  [...$("cards").children].forEach((b, j) => {
+    b.disabled = true;
+    const hit = j === r.answer; if (hit) b.classList.add("yes");
+    b.append(el("span", (hit ? `✓ Recalled ${c.after} days later` : "No matching recall within a year") + (j === i ? " (your pick)" : ""), "mark"));
+  });
+  $("said").textContent = right ? "Right!" : "Not this time."; $("said").className = right ? "right" : "wrong";
+  $("why").textContent = c.text; $("next").textContent = at + 1 < SET ? "Next" : "See my score";
+  $("after").hidden = false; $("next").focus({preventScroll: true}); $("after").scrollIntoView({block: "nearest"});
+}
+
+function finish() {
+  const n = got.filter(Boolean).length, model = D.rounds.slice(start, start + SET).filter(r => r.model).length;
+  $("game").hidden = true; $("end").hidden = false; $("title").textContent = "Your score";
+  $("score").textContent = `${n} out of ${SET}`;
+  $("tiles").textContent = got.map(g => g ? "🟩" : "🟥").join(""); $("tiles").setAttribute("aria-label", got.map(g => g ? "right" : "wrong").join(", "));
+  $("versus").textContent = `Faultline's own ranking got ${model} of these ${SET}, and a coin flip gets about 5.`;
+  $("more").textContent = start ? "Play the first 10 again" : "Play 10 more"; $("copied").textContent = "";
+  scrollTo(0, 0); $("score").focus();
+}
+
+$("next").addEventListener("click", () => { at++; if (at < SET) { draw(); scrollTo(0, 0); $("cards").firstChild.focus({preventScroll: true}); } else finish(); });
+$("more").addEventListener("click", () => { start = start ? 0 : SET; at = 0; got = []; draw(); scrollTo(0, 0); });
+$("share").addEventListener("click", async () => {
+  const text = `I spotted ${got.filter(Boolean).length} of ${SET} car recalls (set ${start / SET + 1})\n${$("tiles").textContent}\nhttps://anandkasoju.github.io/faultline/docs/play/`;
+  try { await navigator.clipboard.writeText(text); $("copied").textContent = "Copied. Paste it anywhere."; }
+  catch { $("copied").textContent = text; }
+});
+$("fair").textContent = `How rounds were chosen: Claude, an AI model, picked 20 recalled problems where the reports describe the recalled fault. The other problem in each round is a random pick from the same week. "No matching recall" means none for the same car and part within a year. Across all ${D.total.toLocaleString("en")} such pairs in the data, Faultline ranked the recalled one higher ${Math.round(100 * D.right / D.total)}% of the time, so telling its top 10 apart is close to a coin flip for it too.`;
+draw();
+</script>
+</body>
+</html>
