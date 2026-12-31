@@ -106,6 +106,10 @@ figures with `baseline.json`. It fails if one falls too far. It also fails on a 
 that future data leaked in. The limits are in `src/faultline/gate.py`. If a change is meant to move the
 results, run `uv run faultline gate --update` and commit the new baseline.
 
+On GitHub's machines the same data gives the ranker 12.4% instead of 12.6%, which is 129 correct alerts instead
+of 131, and 49.6% of detectable recalls instead of 51.3%. The training gives slightly different models on
+different machines. The exact cause is not known. The limits allow for it.
+
 GitHub runs the gate on every pull request that changes code. It was tested by breaking the code on purpose:
 
 | Break | What the gate saw |
