@@ -71,6 +71,7 @@ Better than simpler methods, with plenty of room to improve.
 </picture>
 
 - **About 1 in 8 alerts was followed by a recall** within a year. Random picks managed about 1 in 17.
+  The exact figure depends slightly on the computer: 12.6% on the one used here, 12.4% on GitHub's.
 - **It caught about half of the recalls it had a fair chance to catch:** 116 of 226. A fair chance
   means at least five earlier reports to go on.
 - **Not every match is the same fault.** The recall is for the same car and the same part, but a rough AI check
