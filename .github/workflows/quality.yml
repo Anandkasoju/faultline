@@ -2,6 +2,8 @@
 # It always runs, so it can be a required check, but skips the work when no code changed.
 name: quality
 on:
+  push:
+    branches: [main] # a copy of the data saved here can be used by every pull request
   pull_request:
   workflow_dispatch:
 permissions:
@@ -29,7 +31,7 @@ jobs:
           fetch-depth: 0
       - id: changed
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ -n "$BASE" ] && git diff --quiet "$BASE"...HEAD -- src uv.lock baseline.json .github/workflows/quality.yml; then
             echo "No code changed, so results cannot have moved."
@@ -40,7 +42,8 @@ jobs:
         uses: astral-sh/setup-uv@v6
       - if: steps.changed.outputs.code
         run: uv sync --locked
-      # NHTSA edits its files, so every run should use the same copy. Change the key for a new one.
+      # NHTSA edits its files, so runs share one copy. GitHub drops it after a week without use, and
+      # the next run downloads a new one. Change the key to force that.
       - if: steps.changed.outputs.code
         id: data
         uses: actions/cache@v4
