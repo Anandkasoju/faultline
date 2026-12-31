@@ -49,7 +49,7 @@ class Case:
 
 class Judge:
     def __init__(self, model: ChatModel | None = None) -> None:
-        self.model = model or ChatModel()
+        self.model = model or ChatModel(purpose="judge")
 
     def same_defect(self, case: Case) -> bool:
         """True if the complaints describe the defect in any of the recalls."""
