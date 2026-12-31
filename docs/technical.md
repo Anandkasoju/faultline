@@ -156,6 +156,13 @@ uv run faultline investigate --make hyundai --model "santa cruz" --component "po
 `--dashboard docs/dashboard/index.html` to the replay command above. Phone numbers, email addresses
 and full VINs are removed from complaint text.
 
+## Guessing game
+
+`docs/play/index.html` shows two alerts from the same week and asks which one was recalled. After rebuilding the
+dashboard, run `python docs/play/make.py`. Claude, an AI model, picked the 20 recalled problems, because the
+reports behind many alerts do not describe the recalled fault. The other card is a random pick from that week.
+A score in the game is not a measure of Faultline.
+
 ## How the future is kept out
 
 - Detectors read views in the `asof` schema, through a database role that cannot open the raw
