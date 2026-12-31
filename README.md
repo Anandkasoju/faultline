@@ -95,7 +95,8 @@ and its database refuses to show anything published later.
 | **Search** | Right recall in the top 5 for 87% of 2,425 test complaints: [`search.py`](src/faultline/search.py) |
 | **Machine learning** | A ranking model, replayed week by week: [`ranker.py`](src/faultline/ranker.py), [`replay.py`](src/faultline/replay.py) |
 | **Data engineering** | Over a million messy rows, with future data blocked: [`ingest.py`](src/faultline/ingest.py), [`schema.sql`](src/faultline/schema.sql) |
-| **Testing** | 73 automated tests, run on every change: [`tests/`](tests) |
+| **Production** | AI call log, spending limits, and a check that fails a change if results get worse: [`llm.py`](src/faultline/llm.py), [`gate.py`](src/faultline/gate.py) |
+| **Testing** | 85 automated tests, run on every change: [`tests/`](tests) |
 
 [![Tests](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml/badge.svg)](https://github.com/Anandkasoju/faultline/actions/workflows/ci.yml)
 

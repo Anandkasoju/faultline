@@ -1,10 +1,12 @@
 import argparse
 import json
+import os
 from datetime import date, timedelta
 from pathlib import Path
 
 from . import (
     dashboard,
+    gate,
     ingest,
     investigator,
     investigator_check,
@@ -16,30 +18,41 @@ from . import (
 )
 from .db import as_of, connect, init_schema
 from .detectors import DETECTORS, active_clusters
-from .llm import ChatModel
+from .llm import BudgetExceeded, BudgetMissing, ChatModel, usage
+
+LOG = Path("results/llm.jsonl")
 
 
 def _percent(part: int, whole: int) -> str:
     return f"{100 * part / whole:.1f}% ({part}/{whole})" if whole else "n/a"
 
 
-def _replay(args: argparse.Namespace) -> None:
+def _run_replay(
+    start: date, end: date, train_start: date | None, budget: int, horizon: int, workers: int
+) -> tuple[dict[str, list[replay.Alert]], list[replay.Outcome], dict[str, replay.Report]]:
     detectors = dict(DETECTORS)
-    if args.train_start:
-        days = ranker.training_days(args.train_start, args.start, args.horizon)
+    if train_start:
+        days = ranker.training_days(train_start, start, horizon)
         with connect() as conn:
-            past = replay.load_outcomes(conn, args.train_start, args.start, args.horizon)
-        seen = replay.observe_all(connect, days, args.workers)
-        detectors["ranker"] = ranker.train(seen, past, args.horizon)
+            past = replay.load_outcomes(conn, train_start, start, horizon)
+        seen = replay.observe_all(connect, days, workers)
+        detectors["ranker"] = ranker.train(seen, past, horizon)
 
-    seen = replay.observe_all(connect, replay.weeks(args.start, args.end), args.workers)
-    alerts = {name: replay.run(seen, d, args.budget) for name, d in detectors.items()}
+    seen = replay.observe_all(connect, replay.weeks(start, end), workers)
+    alerts = {name: replay.run(seen, d, budget) for name, d in detectors.items()}
     with connect() as conn:
-        outcomes = replay.load_outcomes(conn, args.start, args.end, args.horizon)
+        outcomes = replay.load_outcomes(conn, start, end, horizon)
     reports = {
-        name: replay.score(name, found, outcomes, args.start, args.end, args.horizon)
+        name: replay.score(name, found, outcomes, start, end, horizon)
         for name, found in alerts.items()
     }
+    return alerts, outcomes, reports
+
+
+def _replay(args: argparse.Namespace) -> None:
+    alerts, outcomes, reports = _run_replay(
+        args.start, args.end, args.train_start, args.budget, args.horizon, args.workers
+    )
     print("| Detector | Precision | Gain over count | Detectable caught | Lead (days) |")
     print("| --- | --- | --- | --- | --- |")
     for name, r in reports.items():
@@ -118,15 +131,50 @@ def _investigate(args: argparse.Namespace) -> None:
         found = [c for c in active_clusters(cur, args.as_of) if c.key == key]
         if not found:
             raise SystemExit("no alert to investigate: fewer than 3 complaints in the last 90 days")
-        case = investigator.investigate(cur, ChatModel(), found[0], args.as_of, args.searches)
+        case = investigator.investigate(
+            cur, ChatModel(purpose="investigate"), found[0], args.as_of, args.searches
+        )
     print(investigator.render(case))
 
 
 def _check_investigator(args: argparse.Namespace) -> None:
     alerts = investigator_check.read(args.labels)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    cases = investigator_check.run(connect, ChatModel(), alerts, args.searches, args.out)
+    cases = investigator_check.run(
+        connect, ChatModel(purpose="check-investigator"), alerts, args.searches, args.out
+    )
     print(investigator_check.report(alerts, cases))
+
+
+def _gate(args: argparse.Namespace) -> None:
+    """The same replay and search test as the published results."""
+    _, _, reports = _run_replay(
+        date(2021, 1, 4), date(2023, 12, 31), date(2017, 4, 3), 10, 365, args.workers
+    )
+    best = reports["ranker"]
+    with connect() as conn:
+        cases = search_check.cases(conn, date(2022, 1, 1), date(2024, 1, 1))
+        found = search_check.summary([search_check.rank(conn, c) for c in cases])
+    measured = {
+        "ranker precision": best.correct_alerts / best.scored_alerts,
+        "ranker detectable caught": best.detectable_caught / best.detectable,
+        "search first": found["first"],
+        "search top 5": found["top 5"],
+    }
+    if args.update:
+        gate.save(args.baseline, measured)
+        print(f"saved {args.baseline}")
+        return
+    table, passed = gate.check(json.loads(args.baseline.read_text()), measured)
+    print(table)
+    if not passed:
+        raise SystemExit("\nIf the change is meant to do this, run `faultline gate --update`.")
+
+
+def _usage(args: argparse.Namespace) -> None:
+    if not args.log.exists():
+        raise SystemExit(f"no calls logged in {args.log}")
+    print(usage(args.log.read_text().splitlines()))
 
 
 def main() -> None:
@@ -204,5 +252,19 @@ def main() -> None:
     )
     p.set_defaults(run=_check_investigator)
 
+    p = commands.add_parser("gate", help="fail if results moved too far from the saved baseline")
+    p.add_argument("--baseline", type=Path, default=Path("baseline.json"))
+    p.add_argument("--update", action="store_true", help="save the new results as the baseline")
+    p.add_argument("--workers", type=int, default=4, help="parallel database connections")
+    p.set_defaults(run=_gate)
+
+    p = commands.add_parser("usage", help="summarize the log of language model calls")
+    p.add_argument("log", type=Path, nargs="?", default=LOG)
+    p.set_defaults(run=_usage)
+
     args = parser.parse_args()
-    args.run(args)
+    os.environ.setdefault("LLM_LOG", str(LOG))
+    try:
+        args.run(args)
+    except (BudgetExceeded, BudgetMissing) as limit:
+        raise SystemExit(f"stopped: {limit}") from None

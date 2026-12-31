@@ -83,6 +83,39 @@ If Ollama's memory use keeps growing, start it with `LLAMA_ARG_CACHE_RAM=0`. To 
 an OpenAI-compatible API, set `LLM_URL`, `LLM_MODEL` and `LLM_API_KEY`. Only the local setup has been
 tested. The complaint text is sent to whichever server you choose.
 
+## Running it safely
+
+**Call log.** Every language model call adds a line to `results/llm.jsonl`: purpose, model, seconds, tokens,
+cost and error. Prompts and answers are left out, because complaints can hold personal details.
+`uv run faultline usage` sums it up. Set `LLM_LOG` to write it elsewhere.
+
+**Spending limits.** A server that is not on your own machine is refused until you set a limit for each run.
+Before a call, its largest likely use is set aside, so parallel calls cannot pass the limit together. Token
+counts are estimated before the call and corrected after it, so treat the limit as close, not exact.
+
+| Setting | Meaning |
+| --- | --- |
+| `LLM_BUDGET_TOKENS` | Most tokens, read plus written |
+| `LLM_BUDGET_USD` | Most dollars. Needs both prices below |
+| `LLM_PRICE_IN`, `LLM_PRICE_OUT` | Your provider's dollars per million tokens |
+
+Busy servers and dropped connections are retried twice. Each try is logged.
+
+**Quality gate.** `uv run faultline gate` repeats the published replay and search test, then compares four
+figures with `baseline.json`. It fails if one falls too far. It also fails on a large rise, which can mean
+that future data leaked in. The limits are in `src/faultline/gate.py`. If a change is meant to move the
+results, run `uv run faultline gate --update` and commit the new baseline.
+
+GitHub runs the gate on every pull request that changes code. It was tested by breaking the code on purpose:
+
+| Break | What the gate saw |
+| --- | --- |
+| Search ignores the model year | Right recall first fell from 57.1% to 35.3%. Failed, as it should |
+| Detectors read 180 days ahead | Alert precision fell from 12.6% to 7.5%. Failed, as it should |
+
+The gate does not run the language model, so it cannot catch a worse agent or judge. Use
+`check-investigator` and `check-judge` for those.
+
 ## Search
 
 `faultline search` ranks one vehicle's recalls, investigations and complaints by keyword (BM25 with word
@@ -151,6 +184,8 @@ and full VINs are removed from complaint text.
 | `src/faultline/detectors.py` | Baselines. Add yours to `DETECTORS` |
 | `src/faultline/ranker.py` | Trained ranker |
 | `src/faultline/replay.py` | Weekly replay, matching and scoring |
+| `src/faultline/llm.py` | Language model client: call log, spending limits, retries |
+| `src/faultline/gate.py`, `baseline.json` | Quality gate and the results it compares with |
 | `src/faultline/judge.py` | Optional language-model check for the same defect |
 | `src/faultline/search.py` | Keyword search over one vehicle's records |
 | `src/faultline/search_check.py` | Tests search on complaints that name a recall |

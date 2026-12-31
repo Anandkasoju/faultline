@@ -1,0 +1,56 @@
+# Replays history on the real data and fails if results moved too far from baseline.json.
+# It always runs, so it can be a required check, but skips the work when no code changed.
+name: quality
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  results:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE" ] && git diff --quiet "$BASE"...HEAD -- src uv.lock baseline.json .github/workflows/quality.yml; then
+            echo "No code changed, so results cannot have moved."
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.code
+        uses: astral-sh/setup-uv@v6
+      - if: steps.changed.outputs.code
+        run: uv sync --locked
+      # NHTSA edits its files, so every run should use the same copy. Change the key for a new one.
+      - if: steps.changed.outputs.code
+        id: data
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: nhtsa-1
+      - if: steps.changed.outputs.code && steps.data.outputs.cache-hit != 'true'
+        run: uv run faultline download
+      - if: steps.changed.outputs.code
+        run: uv run faultline load data/*
+      - if: steps.changed.outputs.code
+        shell: bash
+        run: uv run faultline gate | tee -a "$GITHUB_STEP_SUMMARY"
